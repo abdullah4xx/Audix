@@ -198,7 +198,7 @@ data class Playlist(
 
 @Immutable
 data class AuxioSettings(
-    val themeMode: com.example.ui.theme.ThemeMode = com.example.ui.theme.ThemeMode.LIGHT,
+    val themeMode: com.example.ui.theme.ThemeMode = com.example.ui.theme.ThemeMode.DARK,
     val visualStyle: com.example.ui.theme.AppVisualStyle = com.example.ui.theme.AppVisualStyle.MATERIAL3,
     val roundCovers: Boolean = false,
     val hideCollaborators: Boolean = false,

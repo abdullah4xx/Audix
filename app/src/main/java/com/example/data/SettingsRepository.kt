@@ -36,11 +36,11 @@ class SettingsRepository(private val context: Context) {
         val reduceMotion = installPrefs.getBoolean("snap_reduce_motion", false)
         val roundCovers = installPrefs.getBoolean("snap_round_covers", false)
         val onboarding = isFirstInstallOnboardingDone()
-        val themeMode = ThemeMode.entries.find { it.name == themeName } ?: ThemeMode.LIGHT
+        val themeMode = ThemeMode.entries.find { it.name == themeName } ?: ThemeMode.DARK
         val visualStyle =
             when (styleName) {
                 "NOTHING_OS" -> AppVisualStyle.BLUR_THEME
-                else -> AppVisualStyle.entries.find { it.name == styleName } ?: AppVisualStyle.MATERIAL3
+                else -> AppVisualStyle.entries.find { it.name == styleName } ?: AppVisualStyle.BLUR_THEME
             }
         return AuxioSettings(
             themeMode = themeMode,
@@ -138,15 +138,15 @@ class SettingsRepository(private val context: Context) {
             ?: emptySet()
 
     private fun buildFromPrefs(prefs: Preferences): AuxioSettings {
-        val themeName = prefs[Keys.THEME_MODE] ?: ThemeMode.LIGHT.name
-        val styleName = prefs[Keys.VISUAL_STYLE] ?: AppVisualStyle.MATERIAL3.name
+        val themeName = prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.name
+        val styleName = prefs[Keys.VISUAL_STYLE] ?: AppVisualStyle.BLUR_THEME.name
         val excludeNonMusic = prefs[Keys.EXCLUDE_NON_MUSIC] ?: true
         val minDur = prefs[Keys.MIN_TRACK_DURATION_SEC] ?: if (excludeNonMusic) 15 else 0
         return AuxioSettings(
-            themeMode = ThemeMode.entries.find { it.name == themeName } ?: ThemeMode.LIGHT,
+            themeMode = ThemeMode.entries.find { it.name == themeName } ?: ThemeMode.DARK,
             visualStyle =
                 if (styleName == "NOTHING_OS") AppVisualStyle.BLUR_THEME
-                else AppVisualStyle.entries.find { it.name == styleName } ?: AppVisualStyle.MATERIAL3,
+                else AppVisualStyle.entries.find { it.name == styleName } ?: AppVisualStyle.BLUR_THEME,
             roundCovers = prefs[Keys.ROUND_COVERS] ?: false,
             hideCollaborators = prefs[Keys.HIDE_COLLABORATORS] ?: false,
             intelligentSorting = prefs[Keys.INTELLIGENT_SORTING] ?: true,
