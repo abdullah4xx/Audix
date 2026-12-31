@@ -65,6 +65,8 @@ jobs:
             for i in $(seq 1 10); do adb install -r "$GITHUB_WORKSPACE/app.apk" && break; sleep 5; done
             adb shell pm grant com.abdullah4xx.audix android.permission.READ_MEDIA_AUDIO
             adb shell pm grant com.abdullah4xx.audix android.permission.POST_NOTIFICATIONS
+            adb shell pm grant com.abdullah4xx.audix android.permission.BLUETOOTH_CONNECT || true
+            adb shell pm grant com.abdullah4xx.audix android.permission.BLUETOOTH_SCAN || true
             adb shell wm size
             adb shell wm density
 

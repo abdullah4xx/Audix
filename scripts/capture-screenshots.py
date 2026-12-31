@@ -192,6 +192,26 @@ def dismiss_tour():
     return root
 
 
+def clear_dialogs(root=None, rounds=4):
+    """Dismiss the runtime-permission dialogs the app raises on first run.
+
+    The library asks for nearby-device access on Android 12+; the dialog sits
+    over the list and every later step would be skipped while it is up.
+    """
+    for _ in range(rounds):
+        root = root if root is not None else tree()
+        if root is None:
+            return None
+        texts = labels(root)
+        if any(t.strip().lower() == "allow" for t in texts):
+            print("permission dialog, allowing")
+            tap("Allow", exact=True, scrolls=0, settle=1.8)
+            root = tree()
+            continue
+        break
+    return root
+
+
 def wait_for_songs(timeout=60):
     deadline = time.time() + timeout
     root = tree()
@@ -242,6 +262,11 @@ def main():
     adb("shell", "am", "force-stop", PKG)
     adb("shell", "pm", "grant", PKG, "android.permission.READ_MEDIA_AUDIO")
     adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+    for permission in (
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.BLUETOOTH_SCAN",
+    ):
+        adb("shell", "pm", "grant", PKG, permission)
     started = adb("shell", "am", "start", "-W", "-n", PKG + "/" + ACTIVITY)
     print("am start:", started.stdout.strip() or started.stderr.strip())
     time.sleep(8)
@@ -252,6 +277,7 @@ def main():
         print("on screen:", " | ".join(labels(first)[:25]))
 
     root = dismiss_tour()
+    root = clear_dialogs(root)
     root = wait_for_songs()
     print("library:", " | ".join(labels(root)[:25]))
     step("01-library", find(root, "Amber Light") is not None, root)
