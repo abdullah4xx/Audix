@@ -205,118 +205,10 @@ val M3ExpressiveShapes =
         extraLarge = RoundedCornerShape(32.dp),
     )
 
-// Bundled Space Grotesk gives crisp geometric display/label styling while gracefully falling back for Arabic glyphs.
-private val M3DisplayFont = FontFamily(Font(R.font.space_grotesk))
+fun createM3ExpressiveTypography(fontFamily: FontFamily): Typography =
+    createAudixTypography(fontFamily)
 
-val M3ExpressiveTypography =
-    Typography(
-        displaySmall =
-            TextStyle(
-                fontFamily = M3DisplayFont,
-                fontWeight = FontWeight.Bold,
-                fontSize = 34.sp,
-                lineHeight = 40.sp,
-                letterSpacing = (-0.5).sp,
-            ),
-        headlineLarge =
-            TextStyle(
-                fontFamily = M3DisplayFont,
-                fontWeight = FontWeight.Bold,
-                fontSize = 30.sp,
-                lineHeight = 36.sp,
-                letterSpacing = (-0.4).sp,
-            ),
-        headlineMedium =
-            TextStyle(
-                fontFamily = M3DisplayFont,
-                fontWeight = FontWeight.Bold,
-                fontSize = 26.sp,
-                lineHeight = 32.sp,
-                letterSpacing = (-0.35).sp,
-            ),
-        headlineSmall =
-            TextStyle(
-                fontFamily = M3DisplayFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 22.sp,
-                lineHeight = 28.sp,
-                letterSpacing = (-0.25).sp,
-            ),
-        titleLarge =
-            TextStyle(
-                fontFamily = M3DisplayFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 20.sp,
-                lineHeight = 26.sp,
-                letterSpacing = (-0.15).sp,
-            ),
-        titleMedium =
-            TextStyle(
-                fontFamily = M3DisplayFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
-                letterSpacing = 0.sp,
-            ),
-        titleSmall =
-            TextStyle(
-                fontFamily = M3DisplayFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.5.sp,
-                lineHeight = 20.sp,
-                letterSpacing = 0.05.sp,
-            ),
-        bodyLarge =
-            TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Normal,
-                fontSize = 15.5.sp,
-                lineHeight = 23.sp,
-                letterSpacing = 0.1.sp,
-            ),
-        bodyMedium =
-            TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Normal,
-                fontSize = 14.sp,
-                lineHeight = 21.sp,
-                letterSpacing = 0.15.sp,
-            ),
-        bodySmall =
-            TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Normal,
-                fontSize = 12.5.sp,
-                lineHeight = 18.sp,
-                letterSpacing = 0.2.sp,
-            ),
-        labelLarge =
-            TextStyle(
-                fontFamily = M3DisplayFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.5.sp,
-                lineHeight = 18.sp,
-                letterSpacing = 0.1.sp,
-            ),
-        labelMedium =
-            TextStyle(
-                fontFamily = M3DisplayFont,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                letterSpacing = 0.2.sp,
-                fontFeatureSettings = "tnum",
-            ),
-        labelSmall =
-            TextStyle(
-                fontFamily = M3DisplayFont,
-                fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
-                lineHeight = 15.sp,
-                letterSpacing = 0.25.sp,
-                fontFeatureSettings = "tnum",
-            ),
-    )
+val M3ExpressiveTypography = createAudixTypography()
 
 /**
  * Official Material 3 Expressive motion physics tokens.
@@ -688,7 +580,6 @@ fun <T> M3SegmentedTabBar(
                             style =
                                 MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    letterSpacing = if (isSelected) 0.1.sp else 0.sp,
                                 ),
                             color = chipFg,
                             maxLines = 1,

@@ -125,7 +125,6 @@ fun CornerDockMenu(
     onSelectDestination: (RootDestination) -> Unit,
     onOpenSettingsCategory: (SettingsCategory) -> Unit,
     onToggleTheme: () -> Unit,
-    onSelectVisualStyle: (AppVisualStyle) -> Unit = {},
     onOpenAudioDevices: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -138,25 +137,18 @@ fun CornerDockMenu(
     val isBlur = false
     val isClean = isM3 || isLiquid
     var gearExpanded by remember { mutableStateOf(false) }
-    var themeArcExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(expanded) {
         if (!expanded) {
             gearExpanded = false
-            themeArcExpanded = false
-        }
-    }
-    LaunchedEffect(gearExpanded) {
-        if (!gearExpanded) {
-            themeArcExpanded = false
         }
     }
 
     BackHandler(enabled = expanded) {
-        when {
-            themeArcExpanded -> themeArcExpanded = false
-            gearExpanded -> gearExpanded = false
-            else -> onExpandedChange(false)
+        if (gearExpanded) {
+            gearExpanded = false
+        } else {
+            onExpandedChange(false)
         }
     }
 
@@ -289,7 +281,7 @@ fun CornerDockMenu(
     val gearSubItems =
         listOf(
             GearSubDockItem(
-                label = stringResource(if (themeArcExpanded) R.string.set_ui else style.labelResId()),
+                label = stringResource(R.string.set_ui),
                 icon = null,
                 customIcon = null,
                 customOrb = {
@@ -303,11 +295,12 @@ fun CornerDockMenu(
                 },
                 targetY = (-122).dp,
                 delayMs = 0,
-                selected = themeArcExpanded || (selected == RootDestination.SETTINGS && selectedSettingsCategory == SettingsCategory.UI),
+                selected = selected == RootDestination.SETTINGS && selectedSettingsCategory == SettingsCategory.UI,
                 testTag = "dock_settings_appearance",
                 seed = 8105,
                 onClick = {
-                    themeArcExpanded = !themeArcExpanded
+                    onOpenSettingsCategory(SettingsCategory.UI)
+                    onExpandedChange(false)
                 },
             ),
             GearSubDockItem(
@@ -378,7 +371,7 @@ fun CornerDockMenu(
                             } else {
                                 Modifier.background(
                                     MaterialTheme.colorScheme.background.copy(
-                                        alpha = if (isLiquid) 0.42f else if (themeArcExpanded) 0.84f else 0.76f,
+                                        alpha = if (isLiquid) 0.42f else 0.76f,
                                     ),
                                 )
                             },
@@ -389,51 +382,17 @@ fun CornerDockMenu(
                             onClick = {
                                 if (isLiquid) LiquidGlassHaptics.tap(view)
                                 else if (isBlur) BlurHaptics.tap(view)
-                                if (themeArcExpanded) {
-                                    themeArcExpanded = false
-                                } else {
-                                    onExpandedChange(false)
-                                }
+                                onExpandedChange(false)
                             },
                         ),
             )
         }
 
-        // Clean straight 56.dp capsule theme switcher aligned flush with the FAB right edge
-        // and centered directly above the Settings gear (bottom = md + 124.dp gear top + 12.dp gap).
-        ThemeDockSwitcherBar(
-            visible = expanded && gearExpanded && themeArcExpanded,
-            activeStyle = style,
-            isDark = isDark,
-            reduceMotion = reduceMotion,
-            onSelectStyle = { targetStyle ->
-                if (targetStyle != style) {
-                    when (targetStyle) {
-                        AppVisualStyle.LIQUID_GLASS -> LiquidGlassHaptics.toggle(view, true)
-                        AppVisualStyle.MATERIAL3 -> M3Haptics.toggle(view, true)
-                        AppVisualStyle.INKLET -> view.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
-                    }
-                    onSelectVisualStyle(targetStyle)
-                }
-            },
-            onOpenAppearance = {
-                onOpenSettingsCategory(SettingsCategory.UI)
-                onExpandedChange(false)
-            },
-            modifier =
-                Modifier
-                    .align(AbsoluteAlignment.BottomRight)
-                    .navigationBarsPadding()
-                    .absolutePadding(right = AuxioSpace.lg + 6.dp)
-                    .padding(bottom = AuxioSpace.md + 136.dp),
-        )
-
-        // Gear sub-menu circles springing upward straight out of the Settings Gear;
-        // smoothly retract while the horizontal theme switcher capsule is open.
+        // Gear sub-menu circles springing upward straight out of the Settings Gear
         gearSubItems.forEach { subItem ->
             GearSubButtonNode(
                 item = subItem,
-                visible = expanded && gearExpanded && !themeArcExpanded,
+                visible = expanded && gearExpanded,
                 style = style,
                 reduceMotion = reduceMotion,
                 modifier =
@@ -445,12 +404,11 @@ fun CornerDockMenu(
             )
         }
 
-        // Quarter-circle arc (Library, Search, Settings Gear); keep Settings Gear crisp while switcher is open
+        // Quarter-circle arc (Library, Search, Settings Gear)
         arcItems.forEach { item ->
-            val keepWhileThemeOpen = item.testTag == "dock_settings"
             JellyArcButtonNode(
                 item = item,
-                visible = expanded && (!themeArcExpanded || keepWhileThemeOpen),
+                visible = expanded,
                 style = style,
                 reduceMotion = reduceMotion,
                 modifier =

@@ -1,5 +1,12 @@
 package com.abdullah4xx.audix.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +45,8 @@ import com.abdullah4xx.audix.ui.DetailRoute
 import com.abdullah4xx.audix.ui.components.AuxioTopBar
 import com.abdullah4xx.audix.ui.components.InkStateMessage
 import com.abdullah4xx.audix.ui.components.SongCardRow
+import com.abdullah4xx.audix.ui.components.creativeItemEntrance
+import com.abdullah4xx.audix.ui.theme.AuxioMotion
 import com.abdullah4xx.audix.ui.theme.AdaptiveIconButton as InkletIconButton
 import com.abdullah4xx.audix.ui.theme.AdaptiveFilterChip as InkletFilterChip
 import com.abdullah4xx.audix.ui.theme.AdaptiveTextField as InkletTextField
@@ -313,119 +323,154 @@ fun SearchScreen(
                     phaseProvider = { causticPhase?.value ?: 0.7f },
                     modifier = Modifier.fillMaxSize(),
                 )
-                if (q.isEmpty()) {
-                    InkStateMessage(
-                        title = stringResource(R.string.lbl_search),
-                        description = stringResource(R.string.empty_search_prompt),
-                        modifier = Modifier.fillMaxSize().padding(top = headerHeightDp, bottom = 128.dp),
-                    )
-                } else {
-                    val hasResults =
-                        when (filter) {
-                            SearchFilter.ALL ->
-                                matchedSongs.isNotEmpty() ||
-                                    matchedAlbums.isNotEmpty() ||
-                                    matchedArtists.isNotEmpty() ||
-                                    matchedGenres.isNotEmpty() ||
-                                    matchedPlaylists.isNotEmpty()
-                            SearchFilter.SONGS -> matchedSongs.isNotEmpty()
-                            SearchFilter.ALBUMS -> matchedAlbums.isNotEmpty()
-                            SearchFilter.ARTISTS -> matchedArtists.isNotEmpty()
-                            SearchFilter.GENRES -> matchedGenres.isNotEmpty()
-                            SearchFilter.PLAYLISTS -> matchedPlaylists.isNotEmpty()
+                val hasResults =
+                    when (filter) {
+                        SearchFilter.ALL ->
+                            matchedSongs.isNotEmpty() ||
+                                matchedAlbums.isNotEmpty() ||
+                                matchedArtists.isNotEmpty() ||
+                                matchedGenres.isNotEmpty() ||
+                                matchedPlaylists.isNotEmpty()
+                        SearchFilter.SONGS -> matchedSongs.isNotEmpty()
+                        SearchFilter.ALBUMS -> matchedAlbums.isNotEmpty()
+                        SearchFilter.ARTISTS -> matchedArtists.isNotEmpty()
+                        SearchFilter.GENRES -> matchedGenres.isNotEmpty()
+                        SearchFilter.PLAYLISTS -> matchedPlaylists.isNotEmpty()
+                    }
+                val searchPhase =
+                    when {
+                        q.isEmpty() -> 0
+                        !hasResults -> 1
+                        else -> 2
+                    }
+                AnimatedContent(
+                    targetState = searchPhase,
+                    transitionSpec = {
+                        if (settings.reduceMotion) {
+                            fadeIn(tween(1)) togetherWith fadeOut(tween(1))
+                        } else {
+                            (fadeIn(AuxioMotion.enterTween(240)) + scaleIn(AuxioMotion.enterTween(240), initialScale = 0.96f)) togetherWith
+                                (fadeOut(AuxioMotion.exitTween(150)) + scaleOut(AuxioMotion.exitTween(150), targetScale = 0.96f))
                         }
-                    if (!hasResults) {
-                        InkStateMessage(
-                            title = stringResource(R.string.empty_search_title),
-                            description = stringResource(R.string.empty_search_desc),
-                            modifier = Modifier.fillMaxSize().padding(top = headerHeightDp, bottom = 128.dp),
-                        )
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = headerHeightDp + AuxioSpace.sm, bottom = 128.dp),
-                            verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
-                        ) {
-                            if ((filter == SearchFilter.ALL || filter == SearchFilter.SONGS) && matchedSongs.isNotEmpty()) {
-                                item(key = "sec_songs") {
-                                    SectionHeader(stringResource(R.string.lbl_songs))
+                    },
+                    label = "search_liquid_phase",
+                ) { phase ->
+                    when (phase) {
+                        0 ->
+                            InkStateMessage(
+                                title = stringResource(R.string.lbl_search),
+                                description = stringResource(R.string.empty_search_prompt),
+                                modifier = Modifier.fillMaxSize().padding(top = headerHeightDp, bottom = 128.dp),
+                            )
+                        1 ->
+                            InkStateMessage(
+                                title = stringResource(R.string.empty_search_title),
+                                description = stringResource(R.string.empty_search_desc),
+                                modifier = Modifier.fillMaxSize().padding(top = headerHeightDp, bottom = 128.dp),
+                            )
+                        else ->
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = headerHeightDp + AuxioSpace.sm, bottom = 128.dp),
+                                verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
+                            ) {
+                                if ((filter == SearchFilter.ALL || filter == SearchFilter.SONGS) && matchedSongs.isNotEmpty()) {
+                                    item(key = "sec_songs") {
+                                        SectionHeader(
+                                            stringResource(R.string.lbl_songs),
+                                            modifier = Modifier.animateItem(),
+                                        )
+                                    }
+                                    itemsIndexed(matchedSongs, key = { _, it -> "song_${it.id}" }) { idx, song ->
+                                        SongCardRow(
+                                            song = song,
+                                            isCurrent = playbackState.currentSong?.id == song.id,
+                                            isPlaying = playbackState.isPlaying,
+                                            roundCovers = settings.roundCovers,
+                                            onClick = { viewModel.playSongs(matchedSongs, idx) },
+                                            onMoreClick = { viewModel.openSheet(ActiveSheet.SongMenu(song)) },
+                                            modifier = Modifier.animateItem().creativeItemEntrance(idx),
+                                        )
+                                    }
                                 }
-                                items(matchedSongs, key = { "song_${it.id}" }) { song ->
-                                    SongCardRow(
-                                        song = song,
-                                        isCurrent = playbackState.currentSong?.id == song.id,
-                                        isPlaying = playbackState.isPlaying,
-                                        roundCovers = settings.roundCovers,
-                                        onClick = {
-                                            val idx = matchedSongs.indexOf(song).coerceAtLeast(0)
-                                            viewModel.playSongs(matchedSongs, idx)
-                                        },
-                                        onMoreClick = { viewModel.openSheet(ActiveSheet.SongMenu(song)) },
-                                    )
+                                if ((filter == SearchFilter.ALL || filter == SearchFilter.ALBUMS) && matchedAlbums.isNotEmpty()) {
+                                    item(key = "sec_albums") {
+                                        SectionHeader(
+                                            stringResource(R.string.lbl_albums),
+                                            modifier = Modifier.animateItem(),
+                                        )
+                                    }
+                                    itemsIndexed(matchedAlbums, key = { _, it -> "album_${it.id}" }) { idx, album ->
+                                        AlbumGridCard(
+                                            album = album,
+                                            roundCovers = settings.roundCovers,
+                                            onClick = {
+                                                viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
+                                                viewModel.openDetail(DetailRoute.AlbumDetail(album.id))
+                                            },
+                                            modifier = Modifier.animateItem().creativeItemEntrance(idx),
+                                        )
+                                    }
+                                }
+                                if ((filter == SearchFilter.ALL || filter == SearchFilter.ARTISTS) && matchedArtists.isNotEmpty()) {
+                                    item(key = "sec_artists") {
+                                        SectionHeader(
+                                            stringResource(R.string.lbl_artists),
+                                            modifier = Modifier.animateItem(),
+                                        )
+                                    }
+                                    itemsIndexed(matchedArtists, key = { _, it -> "artist_${it.id}" }) { idx, artist ->
+                                        ArtistCardRow(
+                                            artist = artist,
+                                            roundCovers = settings.roundCovers,
+                                            onClick = {
+                                                viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
+                                                viewModel.openDetail(DetailRoute.ArtistDetail(artist.id))
+                                            },
+                                            modifier = Modifier.animateItem().creativeItemEntrance(idx),
+                                        )
+                                    }
+                                }
+                                if ((filter == SearchFilter.ALL || filter == SearchFilter.GENRES) && matchedGenres.isNotEmpty()) {
+                                    item(key = "sec_genres") {
+                                        SectionHeader(
+                                            stringResource(R.string.lbl_genres),
+                                            modifier = Modifier.animateItem(),
+                                        )
+                                    }
+                                    itemsIndexed(matchedGenres, key = { _, it -> "genre_${it.name}" }) { idx, genre ->
+                                        GenreCardRow(
+                                            genre = genre,
+                                            onClick = {
+                                                viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
+                                                viewModel.openDetail(DetailRoute.GenreDetail(genre.name))
+                                            },
+                                            modifier = Modifier.animateItem().creativeItemEntrance(idx),
+                                        )
+                                    }
+                                }
+                                if ((filter == SearchFilter.ALL || filter == SearchFilter.PLAYLISTS) && matchedPlaylists.isNotEmpty()) {
+                                    item(key = "sec_playlists") {
+                                        SectionHeader(
+                                            stringResource(R.string.lbl_playlists),
+                                            modifier = Modifier.animateItem(),
+                                        )
+                                    }
+                                    itemsIndexed(matchedPlaylists, key = { _, it -> "playlist_${it.id}" }) { idx, playlist ->
+                                        PlaylistCardRow(
+                                            playlist = playlist,
+                                            onClick = {
+                                                viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
+                                                viewModel.openDetail(DetailRoute.PlaylistDetail(playlist.id))
+                                            },
+                                            onMoreClick = {
+                                                viewModel.openSheet(ActiveSheet.RenamePlaylist(playlist))
+                                            },
+                                            modifier = Modifier.animateItem().creativeItemEntrance(idx),
+                                        )
+                                    }
                                 }
                             }
-                            if ((filter == SearchFilter.ALL || filter == SearchFilter.ALBUMS) && matchedAlbums.isNotEmpty()) {
-                                item(key = "sec_albums") {
-                                    SectionHeader(stringResource(R.string.lbl_albums))
-                                }
-                                items(matchedAlbums, key = { "album_${it.id}" }) { album ->
-                                    AlbumGridCard(
-                                        album = album,
-                                        roundCovers = settings.roundCovers,
-                                        onClick = {
-                                            viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
-                                            viewModel.openDetail(DetailRoute.AlbumDetail(album.id))
-                                        },
-                                    )
-                                }
-                            }
-                            if ((filter == SearchFilter.ALL || filter == SearchFilter.ARTISTS) && matchedArtists.isNotEmpty()) {
-                                item(key = "sec_artists") {
-                                    SectionHeader(stringResource(R.string.lbl_artists))
-                                }
-                                items(matchedArtists, key = { "artist_${it.id}" }) { artist ->
-                                    ArtistCardRow(
-                                        artist = artist,
-                                        roundCovers = settings.roundCovers,
-                                        onClick = {
-                                            viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
-                                            viewModel.openDetail(DetailRoute.ArtistDetail(artist.id))
-                                        },
-                                    )
-                                }
-                            }
-                            if ((filter == SearchFilter.ALL || filter == SearchFilter.GENRES) && matchedGenres.isNotEmpty()) {
-                                item(key = "sec_genres") {
-                                    SectionHeader(stringResource(R.string.lbl_genres))
-                                }
-                                items(matchedGenres, key = { "genre_${it.name}" }) { genre ->
-                                    GenreCardRow(
-                                        genre = genre,
-                                        onClick = {
-                                            viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
-                                            viewModel.openDetail(DetailRoute.GenreDetail(genre.name))
-                                        },
-                                    )
-                                }
-                            }
-                            if ((filter == SearchFilter.ALL || filter == SearchFilter.PLAYLISTS) && matchedPlaylists.isNotEmpty()) {
-                                item(key = "sec_playlists") {
-                                    SectionHeader(stringResource(R.string.lbl_playlists))
-                                }
-                                items(matchedPlaylists, key = { "playlist_${it.id}" }) { playlist ->
-                                    PlaylistCardRow(
-                                        playlist = playlist,
-                                        onClick = {
-                                            viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
-                                            viewModel.openDetail(DetailRoute.PlaylistDetail(playlist.id))
-                                        },
-                                        onMoreClick = {
-                                            viewModel.openSheet(ActiveSheet.RenamePlaylist(playlist))
-                                        },
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -564,132 +609,170 @@ fun SearchScreen(
             }
         }
 
-        if (q.isEmpty()) {
-            InkStateMessage(
-                title = stringResource(R.string.lbl_search),
-                description = stringResource(R.string.empty_search_prompt),
-                modifier = Modifier.weight(1f),
-            )
-        } else {
-            val hasResults =
-                when (filter) {
-                    SearchFilter.ALL ->
-                        matchedSongs.isNotEmpty() ||
-                            matchedAlbums.isNotEmpty() ||
-                            matchedArtists.isNotEmpty() ||
-                            matchedGenres.isNotEmpty() ||
-                            matchedPlaylists.isNotEmpty()
-                    SearchFilter.SONGS -> matchedSongs.isNotEmpty()
-                    SearchFilter.ALBUMS -> matchedAlbums.isNotEmpty()
-                    SearchFilter.ARTISTS -> matchedArtists.isNotEmpty()
-                    SearchFilter.GENRES -> matchedGenres.isNotEmpty()
-                    SearchFilter.PLAYLISTS -> matchedPlaylists.isNotEmpty()
+        val hasResults =
+            when (filter) {
+                SearchFilter.ALL ->
+                    matchedSongs.isNotEmpty() ||
+                        matchedAlbums.isNotEmpty() ||
+                        matchedArtists.isNotEmpty() ||
+                        matchedGenres.isNotEmpty() ||
+                        matchedPlaylists.isNotEmpty()
+                SearchFilter.SONGS -> matchedSongs.isNotEmpty()
+                SearchFilter.ALBUMS -> matchedAlbums.isNotEmpty()
+                SearchFilter.ARTISTS -> matchedArtists.isNotEmpty()
+                SearchFilter.GENRES -> matchedGenres.isNotEmpty()
+                SearchFilter.PLAYLISTS -> matchedPlaylists.isNotEmpty()
+            }
+        val searchPhase =
+            when {
+                q.isEmpty() -> 0
+                !hasResults -> 1
+                else -> 2
+            }
+        AnimatedContent(
+            targetState = searchPhase,
+            transitionSpec = {
+                if (settings.reduceMotion) {
+                    fadeIn(tween(1)) togetherWith fadeOut(tween(1))
+                } else {
+                    (fadeIn(AuxioMotion.enterTween(240)) + scaleIn(AuxioMotion.enterTween(240), initialScale = 0.96f)) togetherWith
+                        (fadeOut(AuxioMotion.exitTween(150)) + scaleOut(AuxioMotion.exitTween(150), targetScale = 0.96f))
                 }
-            if (!hasResults) {
-                InkStateMessage(
-                    title = stringResource(R.string.empty_search_title),
-                    description = stringResource(R.string.empty_search_desc),
-                    modifier = Modifier.weight(1f),
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md, bottom = AuxioSpace.md),
-                    verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
-                ) {
-                    if ((filter == SearchFilter.ALL || filter == SearchFilter.SONGS) && matchedSongs.isNotEmpty()) {
-                        item(key = "sec_songs") {
-                            SectionHeader(stringResource(R.string.lbl_songs))
+            },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            label = "search_std_phase",
+        ) { phase ->
+            when (phase) {
+                0 ->
+                    InkStateMessage(
+                        title = stringResource(R.string.lbl_search),
+                        description = stringResource(R.string.empty_search_prompt),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                1 ->
+                    InkStateMessage(
+                        title = stringResource(R.string.empty_search_title),
+                        description = stringResource(R.string.empty_search_desc),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                else ->
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md, bottom = AuxioSpace.md),
+                        verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
+                    ) {
+                        if ((filter == SearchFilter.ALL || filter == SearchFilter.SONGS) && matchedSongs.isNotEmpty()) {
+                            item(key = "sec_songs") {
+                                SectionHeader(
+                                    stringResource(R.string.lbl_songs),
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                            itemsIndexed(matchedSongs, key = { _, it -> "song_${it.id}" }) { idx, song ->
+                                SongCardRow(
+                                    song = song,
+                                    isCurrent = playbackState.currentSong?.id == song.id,
+                                    isPlaying = playbackState.isPlaying,
+                                    roundCovers = settings.roundCovers,
+                                    onClick = { viewModel.playSongs(matchedSongs, idx) },
+                                    onMoreClick = { viewModel.openSheet(ActiveSheet.SongMenu(song)) },
+                                    modifier = Modifier.animateItem().creativeItemEntrance(idx),
+                                )
+                            }
                         }
-                        items(matchedSongs, key = { "song_${it.id}" }) { song ->
-                            SongCardRow(
-                                song = song,
-                                isCurrent = playbackState.currentSong?.id == song.id,
-                                isPlaying = playbackState.isPlaying,
-                                roundCovers = settings.roundCovers,
-                                onClick = {
-                                    val idx = matchedSongs.indexOf(song).coerceAtLeast(0)
-                                    viewModel.playSongs(matchedSongs, idx)
-                                },
-                                onMoreClick = { viewModel.openSheet(ActiveSheet.SongMenu(song)) },
-                            )
+                        if ((filter == SearchFilter.ALL || filter == SearchFilter.ALBUMS) && matchedAlbums.isNotEmpty()) {
+                            item(key = "sec_albums") {
+                                SectionHeader(
+                                    stringResource(R.string.lbl_albums),
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                            itemsIndexed(matchedAlbums, key = { _, it -> "album_${it.id}" }) { idx, album ->
+                                AlbumGridCard(
+                                    album = album,
+                                    roundCovers = settings.roundCovers,
+                                    onClick = {
+                                        viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
+                                        viewModel.openDetail(DetailRoute.AlbumDetail(album.id))
+                                    },
+                                    modifier = Modifier.animateItem().creativeItemEntrance(idx),
+                                )
+                            }
+                        }
+                        if ((filter == SearchFilter.ALL || filter == SearchFilter.ARTISTS) && matchedArtists.isNotEmpty()) {
+                            item(key = "sec_artists") {
+                                SectionHeader(
+                                    stringResource(R.string.lbl_artists),
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                            itemsIndexed(matchedArtists, key = { _, it -> "artist_${it.id}" }) { idx, artist ->
+                                ArtistCardRow(
+                                    artist = artist,
+                                    roundCovers = settings.roundCovers,
+                                    onClick = {
+                                        viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
+                                        viewModel.openDetail(DetailRoute.ArtistDetail(artist.id))
+                                    },
+                                    modifier = Modifier.animateItem().creativeItemEntrance(idx),
+                                )
+                            }
+                        }
+                        if ((filter == SearchFilter.ALL || filter == SearchFilter.GENRES) && matchedGenres.isNotEmpty()) {
+                            item(key = "sec_genres") {
+                                SectionHeader(
+                                    stringResource(R.string.lbl_genres),
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                            itemsIndexed(matchedGenres, key = { _, it -> "genre_${it.name}" }) { idx, genre ->
+                                GenreCardRow(
+                                    genre = genre,
+                                    onClick = {
+                                        viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
+                                        viewModel.openDetail(DetailRoute.GenreDetail(genre.name))
+                                    },
+                                    modifier = Modifier.animateItem().creativeItemEntrance(idx),
+                                )
+                            }
+                        }
+                        if ((filter == SearchFilter.ALL || filter == SearchFilter.PLAYLISTS) && matchedPlaylists.isNotEmpty()) {
+                            item(key = "sec_playlists") {
+                                SectionHeader(
+                                    stringResource(R.string.lbl_playlists),
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                            itemsIndexed(matchedPlaylists, key = { _, it -> "playlist_${it.id}" }) { idx, playlist ->
+                                PlaylistCardRow(
+                                    playlist = playlist,
+                                    onClick = {
+                                        viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
+                                        viewModel.openDetail(DetailRoute.PlaylistDetail(playlist.id))
+                                    },
+                                    onMoreClick = {
+                                        viewModel.openSheet(ActiveSheet.RenamePlaylist(playlist))
+                                    },
+                                    modifier = Modifier.animateItem().creativeItemEntrance(idx),
+                                )
+                            }
                         }
                     }
-                    if ((filter == SearchFilter.ALL || filter == SearchFilter.ALBUMS) && matchedAlbums.isNotEmpty()) {
-                        item(key = "sec_albums") {
-                            SectionHeader(stringResource(R.string.lbl_albums))
-                        }
-                        items(matchedAlbums, key = { "album_${it.id}" }) { album ->
-                            AlbumGridCard(
-                                album = album,
-                                roundCovers = settings.roundCovers,
-                                onClick = {
-                                    viewModel.openDetail(DetailRoute.AlbumDetail(album.id))
-                                    viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
-                                    viewModel.openDetail(DetailRoute.AlbumDetail(album.id))
-                                },
-                            )
-                        }
-                    }
-                    if ((filter == SearchFilter.ALL || filter == SearchFilter.ARTISTS) && matchedArtists.isNotEmpty()) {
-                        item(key = "sec_artists") {
-                            SectionHeader(stringResource(R.string.lbl_artists))
-                        }
-                        items(matchedArtists, key = { "artist_${it.id}" }) { artist ->
-                            ArtistCardRow(
-                                artist = artist,
-                                roundCovers = settings.roundCovers,
-                                onClick = {
-                                    viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
-                                    viewModel.openDetail(DetailRoute.ArtistDetail(artist.id))
-                                },
-                            )
-                        }
-                    }
-                    if ((filter == SearchFilter.ALL || filter == SearchFilter.GENRES) && matchedGenres.isNotEmpty()) {
-                        item(key = "sec_genres") {
-                            SectionHeader(stringResource(R.string.lbl_genres))
-                        }
-                        items(matchedGenres, key = { "genre_${it.name}" }) { genre ->
-                            GenreCardRow(
-                                genre = genre,
-                                onClick = {
-                                    viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
-                                    viewModel.openDetail(DetailRoute.GenreDetail(genre.name))
-                                },
-                            )
-                        }
-                    }
-                    if ((filter == SearchFilter.ALL || filter == SearchFilter.PLAYLISTS) && matchedPlaylists.isNotEmpty()) {
-                        item(key = "sec_playlists") {
-                            SectionHeader(stringResource(R.string.lbl_playlists))
-                        }
-                        items(matchedPlaylists, key = { "playlist_${it.id}" }) { playlist ->
-                            PlaylistCardRow(
-                                playlist = playlist,
-                                onClick = {
-                                    viewModel.selectRoot(com.abdullah4xx.audix.ui.RootDestination.LIBRARY)
-                                    viewModel.openDetail(DetailRoute.PlaylistDetail(playlist.id))
-                                },
-                                onMoreClick = {
-                                    viewModel.openSheet(ActiveSheet.RenamePlaylist(playlist))
-                                },
-                            )
-                        }
-                    }
-                }
             }
         }
     }
 }
 
 @Composable
-private fun SectionHeader(title: String) {
+private fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(top = AuxioSpace.sm, bottom = AuxioSpace.xs),
+        modifier = modifier.padding(top = AuxioSpace.sm, bottom = AuxioSpace.xs),
     )
 }
 

@@ -178,9 +178,10 @@ fun OnboardingTourOverlay(
                             Text(
                                 text = stringResource(R.string.app_name),
                                 style =
-                                    MaterialTheme.typography.headlineMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        letterSpacing = 2.5.sp,
+                                    MaterialTheme.typography.displaySmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 36.sp,
+                                        letterSpacing = 0.5.sp,
                                     ),
                                 color = ink,
                             )

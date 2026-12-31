@@ -378,56 +378,6 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `backup store round trips settings playlists and favorites safely`() {
-    val original =
-      com.abdullah4xx.audix.data.AudixBackupData(
-        settings =
-          com.abdullah4xx.audix.data.AuxioSettings(
-            themeMode = com.abdullah4xx.audix.ui.theme.ThemeMode.LIGHT,
-            visualStyle = com.abdullah4xx.audix.ui.theme.AppVisualStyle.LIQUID_GLASS,
-            roundCovers = true,
-            reduceMotion = true,
-            hideCallRecordings = true,
-            crossfadeSec = 4,
-            m3AccentKey = "preset_blue",
-          ),
-        playlists =
-          listOf(
-            com.abdullah4xx.audix.data.BackupPlaylistEntry(
-              name = "Favorites Backup",
-              songIds = listOf(101L, 202L, 303L),
-            ),
-          ),
-        favoriteIds = setOf(101L, 404L),
-      )
-
-    val json = com.abdullah4xx.audix.data.AudixBackupStore.encode(original)
-    val decoded =
-      com.abdullah4xx.audix.data.AudixBackupStore.decode(
-        rawJson = json,
-        fallbackSettings = com.abdullah4xx.audix.data.AuxioSettings(),
-      )
-    assertTrue(decoded != null)
-    assertEquals(com.abdullah4xx.audix.ui.theme.ThemeMode.LIGHT, decoded!!.settings.themeMode)
-    assertEquals(com.abdullah4xx.audix.ui.theme.AppVisualStyle.LIQUID_GLASS, decoded.settings.visualStyle)
-    assertTrue(decoded.settings.roundCovers)
-    assertEquals(4, decoded.settings.crossfadeSec)
-    assertEquals(1, decoded.playlists.size)
-    assertEquals("Favorites Backup", decoded.playlists.first().name)
-    assertEquals(listOf(101L, 202L, 303L), decoded.playlists.first().songIds)
-    assertEquals(setOf(101L, 404L), decoded.favoriteIds)
-
-    assertEquals(
-      null,
-      com.abdullah4xx.audix.data.AudixBackupStore.decode("not valid json", com.abdullah4xx.audix.data.AuxioSettings()),
-    )
-    assertEquals(
-      null,
-      com.abdullah4xx.audix.data.AudixBackupStore.decode("""{"app":"OtherApp"}""", com.abdullah4xx.audix.data.AuxioSettings()),
-    )
-  }
-
-  @Test
   fun `ytdlp embeds cover art only for supported audio formats`() {
     assertTrue(com.abdullah4xx.audix.data.YtDlpAudioDownloader.shouldEmbedThumbnail(com.abdullah4xx.audix.data.AudioLinkFormat.M4A))
     assertTrue(com.abdullah4xx.audix.data.YtDlpAudioDownloader.shouldEmbedThumbnail(com.abdullah4xx.audix.data.AudioLinkFormat.MP3))

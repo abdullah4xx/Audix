@@ -92,11 +92,7 @@ internal fun AboutSettingsPage(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Image(
-                        painter =
-                            painterResource(
-                                if (isDark) R.drawable.auxio_ink_icon_dark
-                                else R.drawable.auxio_ink_icon_art_1798451257212,
-                            ),
+                        painter = painterResource(R.drawable.auxio_ink_icon_dark),
                         contentDescription = stringResource(R.string.app_name),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(88.dp).clip(CircleShape),
@@ -198,13 +194,41 @@ internal fun AboutSettingsPage(
                 }
             }
 
+            item(key = "about_invite") {
+                val inviteText = stringResource(R.string.about_invite_share_text)
+                val inviteLabel = stringResource(R.string.about_invite_button)
+                AdaptiveButton(
+                    onClick = {
+                        runCatching {
+                            val shareIntent =
+                                Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, inviteText)
+                                }
+                            context.startActivity(Intent.createChooser(shareIntent, inviteLabel))
+                        }
+                    },
+                    variant = InkletVariant.Solid,
+                    cornerRadius = 26.dp,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    modifier = Modifier.fillMaxWidth().creativeItemEntrance(3).testTag("about_invite_button"),
+                    seed = 2215,
+                ) {
+                    Text(
+                        text = inviteLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
             item(key = "about_footer") {
                 Text(
                     text = "Audix • Auxio (GPL-3.0)",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.50f),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().creativeItemEntrance(3),
+                    modifier = Modifier.fillMaxWidth().creativeItemEntrance(4),
                 )
             }
         }

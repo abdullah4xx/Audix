@@ -7,19 +7,17 @@ import androidx.annotation.DrawableRes
 import com.abdullah4xx.audix.R
 
 /**
- * Switches the home-screen launcher icon to match the active visual theme (and Inklet light/dark).
- * Call only when the app leaves the foreground (onStop) so the user is never kicked out.
+ * Locks the home-screen launcher icon permanently to the Ink Dark icon regardless of theme switches.
  */
 object AppIconSwitcher {
-    private const val INK_LIGHT_ALIAS = "com.abdullah4xx.audix.MainActivityLight"
+    private const val FIXED_LAUNCHER_ALIAS = "com.abdullah4xx.audix.MainActivityLight"
     private const val INK_DARK_ALIAS = "com.abdullah4xx.audix.MainActivityDark"
     private const val M3_ALIAS = "com.abdullah4xx.audix.MainActivityM3"
     private const val LIQUID_ALIAS = "com.abdullah4xx.audix.MainActivityLiquid"
     private const val LEGACY_BLUR_ALIAS = "com.abdullah4xx.audix.MainActivityBlur"
 
-    private val allAliases =
+    private val legacyAliases =
         listOf(
-            INK_LIGHT_ALIAS,
             INK_DARK_ALIAS,
             M3_ALIAS,
             LIQUID_ALIAS,
@@ -30,14 +28,7 @@ object AppIconSwitcher {
     fun themeBrandIconRes(
         visualStyle: AppVisualStyle,
         isDark: Boolean,
-    ): Int =
-        when (visualStyle) {
-            AppVisualStyle.INKLET ->
-                if (isDark) R.drawable.auxio_ink_icon_dark
-                else R.drawable.auxio_ink_icon_art_1798451257212
-            AppVisualStyle.MATERIAL3 -> R.drawable.auxio_icon_m3_1798527562977
-            AppVisualStyle.LIQUID_GLASS -> R.drawable.auxio_icon_liquid_1798527564076
-        }
+    ): Int = R.drawable.auxio_ink_icon_dark
 
     fun applyAppIcon(
         context: Context,
@@ -45,21 +36,13 @@ object AppIconSwitcher {
         useDarkIcon: Boolean,
     ) {
         val pm = context.packageManager
-        val targetAlias =
-            when (visualStyle) {
-                AppVisualStyle.INKLET -> if (useDarkIcon) INK_DARK_ALIAS else INK_LIGHT_ALIAS
-                AppVisualStyle.MATERIAL3 -> M3_ALIAS
-                AppVisualStyle.LIQUID_GLASS -> LIQUID_ALIAS
-            }
-
-        val targetComponent = ComponentName(context, targetAlias)
+        val targetComponent = ComponentName(context, FIXED_LAUNCHER_ALIAS)
         val targetState = pm.getComponentEnabledSetting(targetComponent)
-        val targetDefaultEnabled = targetAlias == INK_LIGHT_ALIAS
         val isTargetEnabled =
             targetState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
-                (targetDefaultEnabled && targetState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+                targetState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
 
-        // Always enable the new alias BEFORE disabling old aliases so the launcher never loses the entry.
+        // Always keep the fixed Ink Dark alias enabled BEFORE disabling legacy aliases.
         if (!isTargetEnabled) {
             pm.setComponentEnabledSetting(
                 targetComponent,
@@ -68,12 +51,10 @@ object AppIconSwitcher {
             )
         }
 
-        for (alias in allAliases) {
-            if (alias == targetAlias) continue
+        for (alias in legacyAliases) {
             val comp = ComponentName(context, alias)
             val state = pm.getComponentEnabledSetting(comp)
-            val isDefaultOn = alias == INK_LIGHT_ALIAS && state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
-            if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || isDefaultOn) {
+            if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
                 pm.setComponentEnabledSetting(
                     comp,
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED,

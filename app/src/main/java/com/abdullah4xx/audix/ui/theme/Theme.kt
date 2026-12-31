@@ -22,6 +22,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -170,11 +171,20 @@ fun AuxioInkTheme(
                 if (isDark) DarkColors else LightColors
             }
         }
+    val configuration = LocalConfiguration.current
+    val isArabicLocale =
+        remember(configuration) {
+            val locales = configuration.locales
+            locales.size() > 0 && locales[0]?.language == "ar"
+        }
+    val appFontFamily = remember(context, isArabicLocale) { AudixFonts.resolve(context, isArabicLocale) }
     val typography =
-        when (visualStyle) {
-            AppVisualStyle.LIQUID_GLASS -> LiquidGlassTypography
-            AppVisualStyle.MATERIAL3 -> M3ExpressiveTypography
-            AppVisualStyle.INKLET -> AuxioTypography
+        remember(visualStyle, appFontFamily) {
+            when (visualStyle) {
+                AppVisualStyle.LIQUID_GLASS -> createLiquidGlassTypography(appFontFamily)
+                AppVisualStyle.MATERIAL3 -> createM3ExpressiveTypography(appFontFamily)
+                AppVisualStyle.INKLET -> createAudixTypography(appFontFamily)
+            }
         }
     val shapes =
         when (visualStyle) {

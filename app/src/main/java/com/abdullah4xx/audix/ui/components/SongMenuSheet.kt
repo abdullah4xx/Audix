@@ -276,8 +276,53 @@ internal fun SongMenuSheet(
             )
             SongMenuHairline(innerBorder)
             SongMenuActionRow(
-                label = stringResource(R.string.lbl_share_card),
+                label = stringResource(R.string.lbl_share_audio_file),
                 leadingIcon = AuxioIcon.Share,
+                modifier = Modifier.testTag("song_menu_share_file"),
+                onClick = {
+                    val shared =
+                        runCatching {
+                            val shareUri =
+                                if (song.contentUri.scheme == "content") {
+                                    song.contentUri
+                                } else {
+                                    val file = java.io.File(song.path)
+                                    if (file.exists()) {
+                                        androidx.core.content.FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            file,
+                                        )
+                                    } else {
+                                        song.contentUri
+                                    }
+                                }
+                            val mime = song.mimeType.takeIf { it.contains("/") } ?: "audio/*"
+                            val intent =
+                                Intent(Intent.ACTION_SEND).apply {
+                                    type = mime
+                                    putExtra(Intent.EXTRA_STREAM, shareUri)
+                                    putExtra(Intent.EXTRA_SUBJECT, song.title)
+                                    putExtra(Intent.EXTRA_TITLE, song.title)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                            context.startActivity(Intent.createChooser(intent, song.title))
+                            true
+                        }.getOrDefault(false)
+                    if (!shared) {
+                        android.widget.Toast.makeText(
+                            context,
+                            context.getString(R.string.msg_share_audio_error),
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                    onDismiss()
+                },
+            )
+            SongMenuHairline(innerBorder)
+            SongMenuActionRow(
+                label = stringResource(R.string.lbl_share_card),
+                leadingIcon = AuxioIcon.Palette,
                 onClick = {
                     viewModel.openSheet(ActiveSheet.ShareCard(song))
                 },

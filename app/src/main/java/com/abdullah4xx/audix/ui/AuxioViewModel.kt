@@ -1242,51 +1242,6 @@ class AuxioViewModel(application: Application) : AndroidViewModel(application) {
         _pendingShareUrl.value = null
     }
 
-    fun buildBackupData(): com.abdullah4xx.audix.data.AudixBackupData =
-        com.abdullah4xx.audix.data.AudixBackupData(
-            settings = settings.value,
-            playlists =
-                playlists.value.map { pl ->
-                    com.abdullah4xx.audix.data.BackupPlaylistEntry(
-                        name = pl.name,
-                        songIds = pl.songIds,
-                    )
-                },
-            favoriteIds = favoriteIds.value,
-        )
-
-    fun restoreBackup(data: com.abdullah4xx.audix.data.AudixBackupData) {
-        viewModelScope.launch {
-            updateSettings { current ->
-                // Preserve local wallpaper file path on restore while applying all portable settings
-                data.settings.copy(
-                    customWallpaperPath = current.customWallpaperPath,
-                    onboardingCompleted = true,
-                )
-            }
-            val existingByName = playlists.value.associateBy { it.name.trim().lowercase() }
-            data.playlists.forEach { entry ->
-                val cleanName = entry.name.trim()
-                if (cleanName.isNotEmpty()) {
-                    val existing = existingByName[cleanName.lowercase()]
-                    if (existing != null) {
-                        if (entry.songIds.isNotEmpty()) {
-                            playlistRepository.addSongsToPlaylist(existing.id, entry.songIds)
-                        }
-                    } else {
-                        playlistRepository.createPlaylist(cleanName, entry.songIds)
-                    }
-                }
-            }
-            val currentFavs = favoriteIds.value
-            data.favoriteIds.forEach { songId ->
-                if (songId !in currentFavs) {
-                    playlistRepository.toggleFavorite(songId, currentlyFavorite = false)
-                }
-            }
-        }
-    }
-
     fun onSongDeleted(song: Song) {
         val queue = playbackState.value.queue
         queue.indices.reversed().forEach { idx ->

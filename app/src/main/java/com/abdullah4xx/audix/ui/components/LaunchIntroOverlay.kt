@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Ultra-clean, minimal launch screen used uniformly across Material 3, Liquid Glass, and Inklet.
- * Just two calm elements: the app mark and the Audix wordmark on a clean solid tonal surface.
+ * Pairs the fixed app mark with the flowing Caveat wordmark signature.
  */
 @Composable
 fun LaunchIntroOverlay(
@@ -54,6 +54,7 @@ fun LaunchIntroOverlay(
 
     val contentAlpha = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val contentScale = remember { Animatable(if (reduceMotion) 1f else 0.92f) }
+    val wordmarkShift = remember { Animatable(if (reduceMotion) 0f else 12f) }
     val exitAlpha = remember { Animatable(1f) }
 
     LaunchedEffect(reduceMotion) {
@@ -66,6 +67,7 @@ fun LaunchIntroOverlay(
         val ease = CubicBezierEasing(0.2f, 0.9f, 0.2f, 1f)
         launch { contentAlpha.animateTo(1f, tween(340, easing = ease)) }
         launch { contentScale.animateTo(1f, tween(460, easing = ease)) }
+        launch { wordmarkShift.animateTo(0f, tween(420, easing = ease)) }
         delay(680L)
         exitAlpha.animateTo(0f, tween(220, easing = FastOutSlowInEasing))
         onFinished()
@@ -102,15 +104,17 @@ fun LaunchIntroOverlay(
                         .size(84.dp)
                         .clip(RoundedCornerShape(24.dp)),
             )
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
             Text(
                 text = stringResource(R.string.app_name),
                 style =
-                    MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 3.sp,
+                    MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 36.sp,
+                        letterSpacing = 0.5.sp,
                     ),
                 color = ink,
+                modifier = Modifier.graphicsLayer { translationY = wordmarkShift.value },
             )
         }
     }

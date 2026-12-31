@@ -1,0 +1,178 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function allSettingsKeys() {
+      return [
+        'userId',
+        'schemaVersion',
+        'themeMode',
+        'visualStyle',
+        'm3AccentKey',
+        'appLanguage',
+        'roundCovers',
+        'reduceMotion',
+        'hideCollaborators',
+        'intelligentSorting',
+        'excludeNonMusic',
+        'hideCallRecordings',
+        'minTrackDurationSec',
+        'excludedFolderPaths',
+        'visibleTabs',
+        'keepShuffle',
+        'rememberPause',
+        'rewindBeforePrev',
+        'repeatPause',
+        'volumeBoostEnabled',
+        'preAmpDb',
+        'eqEnabled',
+        'eqPreset',
+        'eqBandLevelsMb',
+        'replayGainEnabled',
+        'lyricsFontScale',
+        'autoResumeLongTracks',
+        'sepComma',
+        'sepSlash',
+        'sepAnd',
+        'sepPlus',
+        'crossfadeSec',
+        'customWallpaperDim',
+        'customWallpaperEnabled',
+        'customWallpaperAllThemes',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function mutableSettingsKeys() {
+      return [
+        'schemaVersion',
+        'themeMode',
+        'visualStyle',
+        'm3AccentKey',
+        'appLanguage',
+        'roundCovers',
+        'reduceMotion',
+        'hideCollaborators',
+        'intelligentSorting',
+        'excludeNonMusic',
+        'hideCallRecordings',
+        'minTrackDurationSec',
+        'excludedFolderPaths',
+        'visibleTabs',
+        'keepShuffle',
+        'rememberPause',
+        'rewindBeforePrev',
+        'repeatPause',
+        'volumeBoostEnabled',
+        'preAmpDb',
+        'eqEnabled',
+        'eqPreset',
+        'eqBandLevelsMb',
+        'replayGainEnabled',
+        'lyricsFontScale',
+        'autoResumeLongTracks',
+        'sepComma',
+        'sepSlash',
+        'sepAnd',
+        'sepPlus',
+        'crossfadeSec',
+        'customWallpaperDim',
+        'customWallpaperEnabled',
+        'customWallpaperAllThemes',
+        'updatedAt'
+      ];
+    }
+
+    function isValidSettingsBackup(data, userId) {
+      return data.keys().hasAll(allSettingsKeys()) &&
+        data.keys().hasOnly(allSettingsKeys()) &&
+        data.userId is string &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10 &&
+        data.themeMode is string && data.themeMode.size() >= 1 && data.themeMode.size() <= 32 &&
+        data.visualStyle is string && data.visualStyle.size() >= 1 && data.visualStyle.size() <= 32 &&
+        data.m3AccentKey is string && data.m3AccentKey.size() >= 1 && data.m3AccentKey.size() <= 64 &&
+        data.appLanguage is string && data.appLanguage.size() >= 1 && data.appLanguage.size() <= 32 &&
+        data.roundCovers is bool &&
+        data.reduceMotion is bool &&
+        data.hideCollaborators is bool &&
+        data.intelligentSorting is bool &&
+        data.excludeNonMusic is bool &&
+        data.hideCallRecordings is bool &&
+        data.minTrackDurationSec is int && data.minTrackDurationSec >= 0 && data.minTrackDurationSec <= 300 &&
+        data.excludedFolderPaths is list && data.excludedFolderPaths.size() <= 64 &&
+        (data.excludedFolderPaths.size() == 0 || (data.excludedFolderPaths[0] is string && data.excludedFolderPaths[0].size() <= 256)) &&
+        data.visibleTabs is list && data.visibleTabs.size() >= 1 && data.visibleTabs.size() <= 10 &&
+        data.visibleTabs[0] is string && data.visibleTabs[0].size() <= 32 &&
+        data.keepShuffle is bool &&
+        data.rememberPause is bool &&
+        data.rewindBeforePrev is bool &&
+        data.repeatPause is bool &&
+        data.volumeBoostEnabled is bool &&
+        data.preAmpDb is number && data.preAmpDb >= -15 && data.preAmpDb <= 15 &&
+        data.eqEnabled is bool &&
+        data.eqPreset is string && data.eqPreset.size() >= 1 && data.eqPreset.size() <= 32 &&
+        data.eqBandLevelsMb is list && data.eqBandLevelsMb.size() == 5 &&
+        data.eqBandLevelsMb[0] is int &&
+        data.replayGainEnabled is bool &&
+        data.lyricsFontScale is number && data.lyricsFontScale >= 0.8 && data.lyricsFontScale <= 1.5 &&
+        data.autoResumeLongTracks is bool &&
+        data.sepComma is bool &&
+        data.sepSlash is bool &&
+        data.sepAnd is bool &&
+        data.sepPlus is bool &&
+        data.crossfadeSec is int && data.crossfadeSec >= 0 && data.crossfadeSec <= 15 &&
+        data.customWallpaperDim is number && data.customWallpaperDim >= 0 && data.customWallpaperDim <= 1 &&
+        data.customWallpaperEnabled is bool &&
+        data.customWallpaperAllThemes is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/backups/{backupId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(backupId) && backupId == 'settings';
+
+      allow create: if isOwner(userId) &&
+        isValidId(backupId) &&
+        backupId == 'settings' &&
+        isValidSettingsBackup(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(backupId) &&
+        backupId == 'settings' &&
+        isValidSettingsBackup(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(mutableSettingsKeys());
+
+      allow delete: if isOwner(userId) && isValidId(backupId) && backupId == 'settings';
+    }
+  }
+}

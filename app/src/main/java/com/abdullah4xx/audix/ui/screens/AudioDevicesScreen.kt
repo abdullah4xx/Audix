@@ -5,6 +5,10 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -61,6 +66,8 @@ import com.abdullah4xx.audix.audio.visual.DeviceVisualState
 import com.abdullah4xx.audix.audio.visual.VisualMatchConfidence
 import com.abdullah4xx.audix.ui.AuxioViewModel
 import com.abdullah4xx.audix.ui.components.AuxioTopBar
+import com.abdullah4xx.audix.ui.components.InkEmptyIllustration
+import com.abdullah4xx.audix.ui.components.creativeItemEntrance
 import com.abdullah4xx.audix.ui.theme.AdaptiveBadge
 import com.abdullah4xx.audix.ui.theme.AdaptiveButton
 import com.abdullah4xx.audix.ui.theme.AdaptiveCard
@@ -70,6 +77,7 @@ import com.abdullah4xx.audix.ui.theme.AuxioIcon
 import com.abdullah4xx.audix.ui.theme.AuxioSpace
 import com.abdullah4xx.audix.ui.theme.AuxioThemedIcon
 import com.abdullah4xx.audix.ui.theme.BlurFloatingTopBarScaffold
+import com.abdullah4xx.audix.ui.theme.LocalAppReduceMotion
 import com.abdullah4xx.audix.ui.theme.LocalAppVisualStyle
 import dev.ggoggam.inklet.material3.InkletVariant
 import kotlinx.coroutines.delay
@@ -129,7 +137,7 @@ fun AudioDevicesScreen(
         ) {
             // Permission gate (API 31+ BLUETOOTH_CONNECT & BLUETOOTH_SCAN neverForLocation)
             if (!btState.hasPermission) {
-                item {
+                item(key = "bt_permission_banner") {
                     PermissionBannerCard(
                         onGrant = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -143,19 +151,21 @@ fun AudioDevicesScreen(
                                 viewModel.onBluetoothPermissionsResult()
                             }
                         },
+                        modifier = Modifier.creativeItemEntrance(0),
                     )
                 }
             } else if (!btState.isBluetoothEnabled) {
-                item {
+                item(key = "bt_off_banner") {
                     InfoBannerCard(
                         title = stringResource(R.string.audio_dev_bt_off),
                         body = stringResource(R.string.audio_dev_bt_off_desc),
+                        modifier = Modifier.creativeItemEntrance(0),
                     )
                 }
             }
 
             // Hero live visual + battery panel
-            item {
+            item(key = "hero_stage") {
                 if (focusedDevice != null) {
                     val liveCaseOpen = focusedDevice.battery.isCaseOpen ?: heroLidOpen
                     HeroDeviceStageCard(
@@ -174,32 +184,47 @@ fun AudioDevicesScreen(
                         onSelectAutoResume = { override ->
                             viewModel.setDeviceAutoResumeOverride(focusedDevice.address, override)
                         },
+                        modifier = Modifier.creativeItemEntrance(1),
                     )
                 } else {
-                    InfoBannerCard(
-                        title = stringResource(R.string.audio_dev_no_active),
-                        body = stringResource(R.string.audio_dev_no_active_desc),
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth().creativeItemEntrance(1),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(AuxioSpace.md),
+                    ) {
+                        InkEmptyIllustration(seed = 808)
+                        InfoBannerCard(
+                            title = stringResource(R.string.audio_dev_no_active),
+                            body = stringResource(R.string.audio_dev_no_active_desc),
+                        )
+                    }
                 }
             }
 
             // Real Audio Intelligence panel
             if (focusedDevice != null) {
-                item {
-                    AudioIntelligenceCard(device = focusedDevice)
+                item(key = "audio_intel") {
+                    AudioIntelligenceCard(
+                        device = focusedDevice,
+                        modifier = Modifier.creativeItemEntrance(2),
+                    )
                 }
             }
 
             // Connected & paired devices
             if (btState.devices.isNotEmpty()) {
                 item(key = "connected_devices_header") {
-                    SectionLabel(stringResource(R.string.audio_dev_connected_list))
+                    SectionLabel(
+                        text = stringResource(R.string.audio_dev_connected_list),
+                        modifier = Modifier.creativeItemEntrance(3),
+                    )
                 }
-                items(btState.devices, key = { it.address }) { dev ->
+                itemsIndexed(btState.devices, key = { _, dev -> dev.address }) { idx, dev ->
                     DeviceListItemCard(
                         device = dev,
                         selected = focusedDevice?.address == dev.address,
                         onClick = { selectedAddress = dev.address },
+                        modifier = Modifier.animateItem().creativeItemEntrance(idx + 3),
                     )
                 }
             }
@@ -210,12 +235,13 @@ fun AudioDevicesScreen(
                     InfoBannerCard(
                         title = stringResource(R.string.audio_dev_pick_fallback_title),
                         body = stringResource(R.string.audio_dev_pick_fallback_desc),
+                        modifier = Modifier.creativeItemEntrance(4),
                     )
                 }
                 val pairs = AudioDeviceVisualCategory.galleryCategories.chunked(2)
                 items(pairs.size, key = { rowIdx -> "fallback_gallery_row_$rowIdx" }) { rowIdx ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().animateItem().creativeItemEntrance(rowIdx),
                         horizontalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                     ) {
                         pairs[rowIdx].forEach { cat ->
@@ -248,6 +274,7 @@ fun AudioDevicesScreen(
                     onToggleConnNotifs = { checked ->
                         viewModel.updateSmartAudioSettings { it.copy(connectionNotificationsEnabled = checked) }
                     },
+                    modifier = Modifier.creativeItemEntrance(5),
                 )
             }
         }
@@ -405,9 +432,10 @@ private fun HeroDeviceStageCard(
     onRename: () -> Unit,
     onPickShape: () -> Unit,
     onSelectAutoResume: (com.abdullah4xx.audix.audio.bluetooth.DeviceAutoResumeOverride) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val bat = device.battery
-    AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+    AdaptiveCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AuxioSpace.md),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -738,22 +766,37 @@ private fun BatterySlotCard(
             color = textColor,
             maxLines = 1,
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
-        ) {
-            if (pct != null) {
+        if (pct != null) {
+            val reduceMotion = LocalAppReduceMotion.current
+            val animatedFill by
+                animateFloatAsState(
+                    targetValue = (pct / 100f).coerceIn(0.03f, 1f),
+                    animationSpec = if (reduceMotion) tween(1) else spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+                    label = "battery_fill",
+                )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
+            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth((pct / 100f).coerceIn(0.03f, 1f))
+                        .fillMaxWidth(animatedFill)
                         .height(4.dp)
                         .clip(CircleShape)
                         .background(accentColor),
                 )
             }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
+            )
         }
         Text(
             text = label,
@@ -828,10 +871,13 @@ private fun BatteryUnitPill(
 }
 
 @Composable
-private fun AudioIntelligenceCard(device: DiscoveredAudioDevice) {
+private fun AudioIntelligenceCard(
+    device: DiscoveredAudioDevice,
+    modifier: Modifier = Modifier,
+) {
     val audio = device.audio
     val unavailable = stringResource(R.string.audio_dev_unavailable)
-    AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+    AdaptiveCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AuxioSpace.md),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -886,9 +932,10 @@ private fun DeviceListItemCard(
     device: DiscoveredAudioDevice,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     AdaptiveCard(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .testTag("audio_device_item_${device.address}"),
@@ -983,9 +1030,10 @@ private fun SmartControlsCard(
     onToggleWear: (Boolean) -> Unit,
     onToggleLowBat: (Boolean) -> Unit,
     onToggleConnNotifs: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val smart = btState.smartSettings
-    AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+    AdaptiveCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AuxioSpace.md),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1118,8 +1166,11 @@ private fun VisualChoiceChip(
 }
 
 @Composable
-private fun PermissionBannerCard(onGrant: () -> Unit) {
-    AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+private fun PermissionBannerCard(
+    onGrant: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AdaptiveCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AuxioSpace.md),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1146,8 +1197,12 @@ private fun PermissionBannerCard(onGrant: () -> Unit) {
 }
 
 @Composable
-private fun InfoBannerCard(title: String, body: String) {
-    AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+private fun InfoBannerCard(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+) {
+    AdaptiveCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AuxioSpace.md),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1159,11 +1214,14 @@ private fun InfoBannerCard(title: String, body: String) {
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+private fun SectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+        modifier = modifier.padding(top = 6.dp, bottom = 2.dp),
     )
 }

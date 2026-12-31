@@ -667,11 +667,6 @@ private fun AuxioInkApp(
                                 current.copy(themeMode = if (resolvedDark) ThemeMode.LIGHT else ThemeMode.DARK)
                             }
                         },
-                        onSelectVisualStyle = { chosen ->
-                            viewModel.updateSettings { current ->
-                                current.copy(visualStyle = chosen)
-                            }
-                        },
                         onOpenAudioDevices = {
                             dockMenuExpanded = false
                             viewModel.openSheet(ActiveSheet.AudioDevices)

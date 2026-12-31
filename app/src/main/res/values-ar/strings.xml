@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Audix</string>
     <string name="info_app_desc">مشغّل صوتيات خاص بدون إنترنت.</string>
-    <string name="about_hub_subtitle">التحديثات والإصدار والروابط</string>
+    <string name="about_hub_subtitle">الإصدار والروابط</string>
     <string name="info_version_line">Audix • Media3 • مفتوح المصدر (GPL-3.0)</string>
 
     <!-- Navigation & Labels -->
@@ -73,38 +73,38 @@
     <string name="set_theme_dark">داكن</string>
     <string name="set_theme_auto">تلقائي</string>
     <string name="set_round_mode">أغلفة دائرية</string>
-    <string name="set_round_mode_desc">عرض صور الألبومات بإطارات دائرية</string>
+    <string name="set_round_mode_desc">إطارات دائرية للأغلفة</string>
     <string name="set_reduce_motion">تقليل الحركة</string>
-    <string name="set_reduce_motion_desc">تبسيط الانتقالات وتخفيف التأثيرات الحركية</string>
+    <string name="set_reduce_motion_desc">تخفيف التأثيرات الحركية</string>
     <string name="set_personalize">المكتبة والتبويبات</string>
     <string name="set_lib_tabs">أقسام المكتبة</string>
-    <string name="set_lib_tabs_desc">اختر التبويبات الظاهرة في المكتبة</string>
+    <string name="set_lib_tabs_desc">إظهار أو إخفاء التبويبات</string>
     <string name="set_intelligent_sorting">ترتيب ذكي</string>
-    <string name="set_intelligent_sorting_desc">تجاهل الكلمات الاستهلالية عند الترتيب</string>
+    <string name="set_intelligent_sorting_desc">تجاهل الكلمات البادئة</string>
     <string name="set_audio">الصوت والتشغيل</string>
     <string name="set_replay_gain">تضخيم مسبق للصوت</string>
     <string name="set_keep_shuffle">إبقاء التشغيل العشوائي</string>
-    <string name="set_keep_shuffle_desc">الاستمرار في الوضع العشوائي عند تشغيل قائمة جديدة</string>
+    <string name="set_keep_shuffle_desc">إبقاء العشوائي مفعّلًا</string>
     <string name="set_remember_pause">تذكّر الإيقاف المؤقت</string>
-    <string name="set_remember_pause_desc">البقاء متوقفًا عند التنقل بين المقاطع</string>
+    <string name="set_remember_pause_desc">إبقاء التوقف عند التبديل</string>
     <string name="set_rewind_prev">إعادة المقطع بزر السابق</string>
-    <string name="set_rewind_prev_desc">العودة إلى بداية المقطع قبل الانتقال للسابق</string>
+    <string name="set_rewind_prev_desc">إعادة المقطع قبل السابق</string>
     <string name="set_repeat_pause">إيقاف مؤقت عند الإعادة</string>
-    <string name="set_repeat_pause_desc">التوقف مؤقتًا عند تكرار المقطع نفسه</string>
+    <string name="set_repeat_pause_desc">توقف مؤقت عند التكرار</string>
     <string name="set_music">المكتبة والتبويبات</string>
     <string name="set_exclude_non_music">إخفاء المقاطع القصيرة</string>
-    <string name="set_exclude_non_music_desc">استبعاد النغمات والتسجيلات القصيرة تلقائيًا</string>
+    <string name="set_exclude_non_music_desc">إخفاء النغمات والمقاطع القصيرة</string>
     <string name="set_hide_collaborators">عرض الفنان الرئيسي فقط</string>
-    <string name="set_hide_collaborators_desc">إخفاء أسماء الفنانين المشاركين</string>
+    <string name="set_hide_collaborators_desc">إخفاء الفنانين المشاركين</string>
     <string name="set_separators">فواصل أسماء الفنانين</string>
-    <string name="set_separators_desc">الرموز المستخدمة لفصل أسماء الفنانين</string>
+    <string name="set_separators_desc">رموز فصل الفنانين</string>
     <string name="set_separators_comma">فاصلة (،)</string>
     <string name="set_separators_slash">شرطة مائلة (/)</string>
     <string name="set_separators_and">علامة العطف (&amp;)</string>
     <string name="set_separators_plus">علامة الجمع (+)</string>
     <string name="set_reindex">إعادة تحميل المكتبة</string>
     <string name="set_rescan">إعادة فحص الملفات</string>
-    <string name="set_rescan_desc">البحث في مجلدات الجهاز عن صوتيات جديدة</string>
+    <string name="set_rescan_desc">فحص الجهاز لصوتيات جديدة</string>
 
     <!-- Settings section headers -->
     <string name="set_sec_customize">التخصيص</string>
@@ -144,11 +144,11 @@
     <string name="lbl_timer_off">متوقف</string>
     <string name="lbl_playback_speed">سرعة التشغيل</string>
     <string name="lbl_equalizer">مُعادِل الصوت</string>
-    <string name="set_ui_desc">الستايل، الخلفية، الوضع الداكن وشكل الأغلفة</string>
-    <string name="set_personalize_desc">الأقسام، الترتيب وتصفية الملفات</string>
-    <string name="set_audio_desc">الصوت، المُعادِل، السرعة ومؤقت النوم</string>
-    <string name="set_content_desc">الأقسام، الترتيب، الملفات وإعادة الفحص</string>
-    <string name="set_equalizer_desc">فتح مُعادِل الصوت في الجهاز</string>
+    <string name="set_ui_desc">الثيم والخلفية والوضع</string>
+    <string name="set_personalize_desc">الأقسام والترتيب والتصفية</string>
+    <string name="set_audio_desc">الصوت والمعادل والسرعة</string>
+    <string name="set_content_desc">الأقسام والترتيب والتصفية</string>
+    <string name="set_equalizer_desc">معادل صوت الجهاز</string>
     <string name="msg_equalizer_unavailable">لا يوجد مُعادِل صوتي متاح على هذا الجهاز.</string>
     <string name="info_credits_line">مبني على مشروع Auxio من OxygenCobalt مع مكوّنات Inklet (رخصة MIT) ومحرّك AndroidX Media3.</string>
     <string name="about_license_line">مرخّص تحت رخصة GNU GPL v3.0. بدون إعلانات أو تتبّع أو أي خوادم خارج فحص التحديثات من GitHub.</string>
@@ -234,7 +234,7 @@
     <string name="notif_update_title">الإصدار %1$s من Audix جاهز</string>
     <string name="notif_update_body">اضغط لفتح صفحة التحديثات</string>
     <string name="lbl_volume_boost" formatted="false">تضخيم الصوت (400%)</string>
-    <string name="set_volume_boost_desc" formatted="false">اضغط زر رفع الصوت عند 100% للرفع إلى 150% ثم 200% ثم 300% ثم 400%</string>
+    <string name="set_volume_boost_desc" formatted="false">رفع الصوت بعد 100% يضخّم حتى 400%</string>
     <string name="lbl_volume_boost_active">تضخيم الصوت</string>
     <string name="lbl_volume_boost_tag">1.5× معزّز</string>
     <string name="lbl_volume_boost_turbo">2.0× مضاعف</string>
@@ -271,7 +271,7 @@
     <!-- Language -->
     <string name="set_sec_language">اللغة</string>
     <string name="set_language">اللغة</string>
-    <string name="set_language_desc">اختر لغة واجهة التطبيق</string>
+    <string name="set_language_desc">لغة التطبيق</string>
     <string name="set_lang_system">لغة الجهاز</string>
     <string name="set_lang_ar">العربية</string>
     <string name="set_lang_en">English</string>
@@ -280,7 +280,7 @@
     <string name="audio_dev_title">أجهزة الصوت</string>
     <string name="audio_dev_subtitle">مراقبة ذكية لسماعات البلوتوث والبطارية وجودة الصوت</string>
     <string name="audio_dev_settings_entry">أجهزة الصوت</string>
-    <string name="audio_dev_settings_entry_desc">حالة البلوتوث، البطارية وترميز الصوت</string>
+    <string name="audio_dev_settings_entry_desc">البلوتوث والبطارية والترميز</string>
     <string name="audio_dev_bt_off">البلوتوث متوقف</string>
     <string name="audio_dev_bt_off_desc">شغّل البلوتوث للتعرّف على السماعات ومكبرات الصوت المتصلة.</string>
     <string name="audio_dev_permission_title">يلزم إذن الأجهزة القريبة</string>
@@ -325,13 +325,13 @@
     <string name="audio_dev_unavailable">غير متاح</string>
     <string name="audio_dev_smart_features">التحكم الذكي</string>
     <string name="audio_dev_auto_pause">تشغيل وإيقاف تلقائي</string>
-    <string name="audio_dev_auto_pause_desc">إيقاف التشغيل عند الفصل واستئنافه عند إعادة الاتصال</string>
+    <string name="audio_dev_auto_pause_desc">إيقاف عند الفصل وتشغيل عند الاتصال</string>
     <string name="audio_dev_wear_detect">اكتشاف ارتداء السماعة</string>
-    <string name="audio_dev_wear_detect_desc">الاستجابة لمستشعرات الأذن عند توفرها من السماعة</string>
+    <string name="audio_dev_wear_detect_desc">الاستجابة لمستشعر الأذن</string>
     <string name="audio_dev_low_bat_alert">تنبيه البطارية المنخفضة</string>
-    <string name="audio_dev_low_bat_alert_desc">إرسال تنبيه عند انخفاض البطارية إلى %1$d%% أو أقل</string>
+    <string name="audio_dev_low_bat_alert_desc">تنبيه عند %1$d%% أو أقل</string>
     <string name="audio_dev_conn_alerts">إشعارات الاتصال</string>
-    <string name="audio_dev_conn_alerts_desc">تنبيه عند اتصال أو فصل جهاز صوتي</string>
+    <string name="audio_dev_conn_alerts_desc">إشعار عند الاتصال أو الفصل</string>
     <string name="audio_dev_pick_fallback_title">تعذّر التعرّف على شكل السماعة تلقائيًا</string>
     <string name="audio_dev_pick_fallback_desc">اختر أقرب شكل لسماعتك لحفظه وعرضه تلقائيًا في المرات القادمة.</string>
     <string name="audio_dev_connected_list">الأجهزة المتصلة والمقترنة</string>
@@ -417,7 +417,7 @@
 
     <!-- Custom wallpaper -->
     <string name="set_wallpaper_title">الخلفية</string>
-    <string name="set_wallpaper_desc">تظهر خلف جميع الستايلات وبانكسار في الزجاج السائل</string>
+    <string name="set_wallpaper_desc">خلفية لمظهر التطبيق</string>
     <string name="set_wallpaper_pick">اختيار</string>
     <string name="set_wallpaper_change">تغيير</string>
     <string name="set_wallpaper_remove">إزالة</string>
@@ -494,9 +494,9 @@
     <string name="eq_preset_custom">مخصص</string>
     <string name="lbl_eq_reset">إعادة ضبط</string>
     <string name="lbl_eq_system_panel">مُعادِل النظام</string>
-    <string name="set_eq_builtin_desc">مُعادِل 5 نطاقات، أوضاع جاهزة وحماية التشويش</string>
+    <string name="set_eq_builtin_desc">معادل 5 نطاقات وأوضاع جاهزة</string>
     <string name="lbl_replay_gain_auto">توازن الصوت (ReplayGain)</string>
-    <string name="lbl_replay_gain_auto_desc">موازنة شدة المقاطع مع هامش أمان ضد التشويش</string>
+    <string name="lbl_replay_gain_auto_desc">موازنة شدة الصوت تلقائيًا</string>
 
     <!-- Smart Sleep Timer Upgrade -->
     <string name="lbl_sleep_end_of_track">نهاية المقطع الحالي</string>
@@ -530,7 +530,7 @@
     <string name="lbl_add_bookmark">حفظ علامة عند %1$s</string>
     <string name="empty_bookmarks_desc">احفظ نقاطًا زمنية للرجوع السريع في التلاوات والمحاضرات.</string>
     <string name="set_auto_resume_long">استئناف تلقائي للمقاطع الطويلة</string>
-    <string name="set_auto_resume_long_desc">تذكّر موضع التوقف للمقاطع التي تزيد عن 5 دقائق</string>
+    <string name="set_auto_resume_long_desc">حفظ موضع المقاطع الأطول من 5 دقائق</string>
 
     <!-- Listening Stats & Smart Playlists Upgrade -->
     <string name="lbl_listening_stats">إحصائيات الاستماع</string>
@@ -562,7 +562,7 @@
 
     <!-- Call Recording Filter -->
     <string name="set_hide_call_recordings">إخفاء تسجيلات المكالمات</string>
-    <string name="set_hide_call_recordings_desc">استبعاد تسجيلات المكالمات الهاتفية تلقائيًا من مكتبتك الصوتية</string>
+    <string name="set_hide_call_recordings_desc">استبعاد تسجيلات المكالمات</string>
 
     <!-- Automatic Online Lyrics -->
     <string name="lbl_lyrics_auto_badge">تعرّف تلقائي</string>
@@ -633,7 +633,7 @@
 
     <!-- Background Downloads & Settings Downloads Page -->
     <string name="dl_page_title">التحميلات</string>
-    <string name="dl_hub_subtitle">التحميلات الجارية وسجل الصوتيات</string>
+    <string name="dl_hub_subtitle">التحميلات النشطة والمحفوظة</string>
     <string name="dl_started_bg">جارٍ التحميل في الخلفية · الإعدادات ← التحميلات</string>
     <string name="dl_empty_title">لا توجد تحميلات بعد</string>
     <string name="dl_empty_desc">شارك أي رابط صوت أو يوتيوب إلى Audix ليظهر هنا.</string>
@@ -649,12 +649,10 @@
     <string name="lbl_recitations">تلاوات</string>
     <string name="empty_recitations_title">لا توجد تلاوات</string>
     <string name="empty_recitations_desc">تظهر التلاوات القرآنية المضافة على جهازك هنا تلقائيًا.</string>
-    <string name="set_sec_backup">النسخ الاحتياطي</string>
-    <string name="set_backup_export">تصدير نسخة احتياطية</string>
-    <string name="set_backup_export_desc">حفظ الإعدادات وقوائم التشغيل في ملف واحد</string>
-    <string name="set_backup_restore">استعادة نسخة احتياطية</string>
-    <string name="set_backup_restore_desc">استرجاع الإعدادات وقوائم التشغيل من ملف</string>
-    <string name="msg_backup_saved">تم حفظ النسخة الاحتياطية</string>
-    <string name="msg_backup_restored">تمت الاستعادة بنجاح</string>
-    <string name="msg_backup_failed">تعذّرت قراءة ملف النسخة الاحتياطية</string>
+
+    <!-- مشاركة الملف الصوتي ودعوة صديق -->
+    <string name="lbl_share_audio_file">مشاركة الملف الصوتي</string>
+    <string name="msg_share_audio_error">تعذّرت مشاركة هذا الملف الصوتي</string>
+    <string name="about_invite_button">دعوة صديق</string>
+    <string name="about_invite_share_text">جرّب تطبيق Audix للاستماع بدون إنترنت، مع كلمات متزامنة وأدوات سماعات البلوتوث.\nرابط التحميل: https://github.com/abdullah4xx/Audix/releases/latest</string>
 </resources>

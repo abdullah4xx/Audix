@@ -30,3 +30,7 @@ captures/
 
 # IDE
 .idea/
+
+# Firebase CLI debug logs
+*-debug.log
+

@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Audix</string>
     <string name="info_app_desc">Private offline music player.</string>
-    <string name="about_hub_subtitle">Updates, version &amp; links</string>
+    <string name="about_hub_subtitle">Version &amp; links</string>
     <string name="info_version_line">Audix • Media3 • Open Source (GPL-3.0)</string>
 
     <!-- Navigation & Labels -->
@@ -73,38 +73,38 @@
     <string name="set_theme_dark">Dark</string>
     <string name="set_theme_auto">System</string>
     <string name="set_round_mode">Circular covers</string>
-    <string name="set_round_mode_desc">Round album covers and artwork frames</string>
+    <string name="set_round_mode_desc">Circular artwork frames</string>
     <string name="set_reduce_motion">Reduce animations</string>
-    <string name="set_reduce_motion_desc">Simplify screen transitions and motion effects</string>
+    <string name="set_reduce_motion_desc">Tone down motion effects</string>
     <string name="set_personalize">Library &amp; tabs</string>
     <string name="set_lib_tabs">Visible tabs</string>
-    <string name="set_lib_tabs_desc">Choose which tabs appear in your library</string>
+    <string name="set_lib_tabs_desc">Show or hide tabs</string>
     <string name="set_intelligent_sorting">Smart sorting</string>
-    <string name="set_intelligent_sorting_desc">Ignore leading words like \"The\" when sorting</string>
+    <string name="set_intelligent_sorting_desc">Ignore \"The\" when sorting</string>
     <string name="set_audio">Sound &amp; playback</string>
     <string name="set_replay_gain">Pre-amp gain</string>
     <string name="set_keep_shuffle">Keep shuffle on</string>
-    <string name="set_keep_shuffle_desc">Stay shuffled when starting new music</string>
+    <string name="set_keep_shuffle_desc">Keep shuffle active</string>
     <string name="set_remember_pause">Keep paused when skipping</string>
-    <string name="set_remember_pause_desc">Stay paused when switching tracks</string>
+    <string name="set_remember_pause_desc">Stay paused on track skip</string>
     <string name="set_rewind_prev">Restart song on Previous</string>
-    <string name="set_rewind_prev_desc">Jump to the start before going to the previous song</string>
+    <string name="set_rewind_prev_desc">Restart before skipping back</string>
     <string name="set_repeat_pause">Pause on repeat</string>
-    <string name="set_repeat_pause_desc">Pause playback when a song repeats</string>
+    <string name="set_repeat_pause_desc">Pause after track repeats</string>
     <string name="set_music">Library &amp; tabs</string>
     <string name="set_exclude_non_music">Hide short clips</string>
-    <string name="set_exclude_non_music_desc">Skip ringtones, voice notes, and non-music audio</string>
+    <string name="set_exclude_non_music_desc">Hide ringtones &amp; short clips</string>
     <string name="set_hide_collaborators">Show main artist only</string>
-    <string name="set_hide_collaborators_desc">Hide featured and collaborating artist names</string>
+    <string name="set_hide_collaborators_desc">Main artist name only</string>
     <string name="set_separators">Artist separators</string>
-    <string name="set_separators_desc">Characters used to split multiple artists</string>
+    <string name="set_separators_desc">Split multiple artist names</string>
     <string name="set_separators_comma">Comma (,)</string>
     <string name="set_separators_slash">Slash (/)</string>
     <string name="set_separators_and">Ampersand (&amp;)</string>
     <string name="set_separators_plus">Plus (+)</string>
     <string name="set_reindex">Reload library</string>
     <string name="set_rescan">Rescan device</string>
-    <string name="set_rescan_desc">Search your device folders for new music</string>
+    <string name="set_rescan_desc">Scan device for new audio</string>
 
     <!-- Settings section headers -->
     <string name="set_sec_customize">Customize</string>
@@ -144,11 +144,11 @@
     <string name="lbl_timer_off">Off</string>
     <string name="lbl_playback_speed">Playback speed</string>
     <string name="lbl_equalizer">Equalizer</string>
-    <string name="set_ui_desc">Design style, wallpaper, dark mode &amp; covers</string>
-    <string name="set_personalize_desc">Tabs, sorting, file filtering &amp; rescan</string>
-    <string name="set_audio_desc">Volume, equalizer, speed, timer &amp; controls</string>
-    <string name="set_content_desc">Tabs, sorting, file filtering, artists &amp; rescan</string>
-    <string name="set_equalizer_desc">Open your device equalizer</string>
+    <string name="set_ui_desc">Style, wallpaper &amp; mode</string>
+    <string name="set_personalize_desc">Tabs, sorting &amp; cleanup</string>
+    <string name="set_audio_desc">Volume, EQ, speed &amp; timer</string>
+    <string name="set_content_desc">Tabs, sorting &amp; cleanup</string>
+    <string name="set_equalizer_desc">Device audio equalizer</string>
     <string name="msg_equalizer_unavailable">No system equalizer found on this device.</string>
     <string name="info_credits_line">Built on the Auxio codebase by OxygenCobalt with Inklet ink-style components (MIT) and AndroidX Media3.</string>
     <string name="about_license_line">Licensed under GNU GPL v3.0. Zero ads, zero tracking, and no external servers beyond GitHub release checks.</string>
@@ -234,7 +234,7 @@
     <string name="notif_update_title">Audix %1$s is ready</string>
     <string name="notif_update_body">Tap to open the updates page</string>
     <string name="lbl_volume_boost" formatted="false">Volume boost (400%)</string>
-    <string name="set_volume_boost_desc" formatted="false">Press Volume Up at 100% to boost to 150%, 200%, 300%, and 400%</string>
+    <string name="set_volume_boost_desc" formatted="false">Volume Up past 100% boosts up to 400%</string>
     <string name="lbl_volume_boost_active">Volume Boost</string>
     <string name="lbl_volume_boost_tag">1.5× BOOST</string>
     <string name="lbl_volume_boost_turbo">2.0× TURBO</string>
@@ -271,7 +271,7 @@
     <!-- Language -->
     <string name="set_sec_language">Language</string>
     <string name="set_language">Language</string>
-    <string name="set_language_desc">Choose app display language</string>
+    <string name="set_language_desc">App display language</string>
     <string name="set_lang_system">System</string>
     <string name="set_lang_ar">العربية</string>
     <string name="set_lang_en">English</string>
@@ -280,7 +280,7 @@
     <string name="audio_dev_title">Audio devices</string>
     <string name="audio_dev_subtitle">Live Bluetooth audio intelligence &amp; battery monitor</string>
     <string name="audio_dev_settings_entry">Audio devices</string>
-    <string name="audio_dev_settings_entry_desc">Bluetooth status, battery details &amp; codecs</string>
+    <string name="audio_dev_settings_entry_desc">Bluetooth, battery &amp; codecs</string>
     <string name="audio_dev_bt_off">Bluetooth is turned off</string>
     <string name="audio_dev_bt_off_desc">Turn on Bluetooth to detect connected headphones, earbuds, and speakers.</string>
     <string name="audio_dev_permission_title">Bluetooth access needed</string>
@@ -325,13 +325,13 @@
     <string name="audio_dev_unavailable">Unavailable</string>
     <string name="audio_dev_smart_features">Smart controls</string>
     <string name="audio_dev_auto_pause">Auto play / pause</string>
-    <string name="audio_dev_auto_pause_desc">Pause on disconnect and resume when reconnected</string>
+    <string name="audio_dev_auto_pause_desc">Pause on disconnect, resume on reconnect</string>
     <string name="audio_dev_wear_detect">Wear detection</string>
-    <string name="audio_dev_wear_detect_desc">React to in-ear sensors when broadcasted by the earbuds</string>
+    <string name="audio_dev_wear_detect_desc">React to earbud sensors</string>
     <string name="audio_dev_low_bat_alert">Low battery alert</string>
-    <string name="audio_dev_low_bat_alert_desc">Warn when battery drops to %1$d%% or below</string>
+    <string name="audio_dev_low_bat_alert_desc">Warn at %1$d%% or below</string>
     <string name="audio_dev_conn_alerts">Connection alerts</string>
-    <string name="audio_dev_conn_alerts_desc">Notify when an audio device connects or disconnects</string>
+    <string name="audio_dev_conn_alerts_desc">Notify on connect or disconnect</string>
     <string name="audio_dev_pick_fallback_title">Couldn\'t identify this device shape</string>
     <string name="audio_dev_pick_fallback_desc">Choose the closest shape below so we can display it automatically next time.</string>
     <string name="audio_dev_connected_list">Connected &amp; paired</string>
@@ -417,7 +417,7 @@
 
     <!-- Custom wallpaper -->
     <string name="set_wallpaper_title">Wallpaper</string>
-    <string name="set_wallpaper_desc">Displayed across all styles, refracted in Liquid Glass</string>
+    <string name="set_wallpaper_desc">Behind app surfaces</string>
     <string name="set_wallpaper_pick">Choose</string>
     <string name="set_wallpaper_change">Change</string>
     <string name="set_wallpaper_remove">Remove</string>
@@ -494,9 +494,9 @@
     <string name="eq_preset_custom">Custom</string>
     <string name="lbl_eq_reset">Reset flat</string>
     <string name="lbl_eq_system_panel">Device equalizer</string>
-    <string name="set_eq_builtin_desc">5-band equalizer, presets &amp; anti-clipping loudness</string>
+    <string name="set_eq_builtin_desc">5-band EQ &amp; presets</string>
     <string name="lbl_replay_gain_auto">ReplayGain headroom</string>
-    <string name="lbl_replay_gain_auto_desc">Balance track loudness with protective headroom</string>
+    <string name="lbl_replay_gain_auto_desc">Auto loudness balance</string>
 
     <!-- Smart Sleep Timer Upgrade -->
     <string name="lbl_sleep_end_of_track">End of current track</string>
@@ -530,7 +530,7 @@
     <string name="lbl_add_bookmark">Bookmark %1$s</string>
     <string name="empty_bookmarks_desc">Save timestamps for lectures, recitations, or favorite solos.</string>
     <string name="set_auto_resume_long">Auto-resume long tracks</string>
-    <string name="set_auto_resume_long_desc">Remember playback position for tracks 5 minutes or longer</string>
+    <string name="set_auto_resume_long_desc">Save position on tracks 5m+</string>
 
     <!-- Listening Stats & Smart Playlists Upgrade -->
     <string name="lbl_listening_stats">Listening insights</string>
@@ -562,7 +562,7 @@
 
     <!-- Call Recording Filter -->
     <string name="set_hide_call_recordings">Hide call recordings</string>
-    <string name="set_hide_call_recordings_desc">Automatically keep phone call recordings out of your music library</string>
+    <string name="set_hide_call_recordings_desc">Exclude call recordings</string>
 
     <!-- Automatic Online Lyrics -->
     <string name="lbl_lyrics_auto_badge">Auto-detected online</string>
@@ -633,7 +633,7 @@
 
     <!-- Background Downloads & Settings Downloads Page -->
     <string name="dl_page_title">Downloads</string>
-    <string name="dl_hub_subtitle">Active audio downloads &amp; history</string>
+    <string name="dl_hub_subtitle">Active &amp; saved downloads</string>
     <string name="dl_started_bg">Downloading in background · Settings → Downloads</string>
     <string name="dl_empty_title">No downloads yet</string>
     <string name="dl_empty_desc">Share any audio or YouTube link to Audix to save it here.</string>
@@ -649,12 +649,10 @@
     <string name="lbl_recitations">Recitations</string>
     <string name="empty_recitations_title">No recitations found</string>
     <string name="empty_recitations_desc">Quran recitations added to your device appear here automatically.</string>
-    <string name="set_sec_backup">Backup</string>
-    <string name="set_backup_export">Export backup</string>
-    <string name="set_backup_export_desc">Save settings and playlists to a file</string>
-    <string name="set_backup_restore">Restore backup</string>
-    <string name="set_backup_restore_desc">Load settings and playlists from a backup file</string>
-    <string name="msg_backup_saved">Backup saved</string>
-    <string name="msg_backup_restored">Backup restored</string>
-    <string name="msg_backup_failed">Couldn\'t process backup file</string>
+
+    <!-- Share Audio File & App Invite -->
+    <string name="lbl_share_audio_file">Share audio file</string>
+    <string name="msg_share_audio_error">Couldn\'t share this audio file</string>
+    <string name="about_invite_button">Invite a friend</string>
+    <string name="about_invite_share_text">Listen offline with Audix — clean music player with auto lyrics &amp; Bluetooth battery tools.\nDownload: https://github.com/abdullah4xx/Audix/releases/latest</string>
 </resources>

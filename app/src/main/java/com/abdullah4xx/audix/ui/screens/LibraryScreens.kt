@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.IconButton
@@ -670,7 +671,7 @@ private fun LibraryTabContent(
                     if (!showFavoritesOnly && recentThree.isNotEmpty()) {
                         item(key = "recent_three_strip") {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = AuxioSpace.xs),
+                                modifier = Modifier.fillMaxWidth().creativeItemEntrance(0).padding(bottom = AuxioSpace.xs),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Text(
@@ -723,7 +724,7 @@ private fun LibraryTabContent(
                     }
                     item(key = "songs_header_actions") {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = AuxioSpace.xs),
+                            modifier = Modifier.fillMaxWidth().creativeItemEntrance(1).padding(bottom = AuxioSpace.xs),
                             horizontalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -818,8 +819,8 @@ private fun LibraryTabContent(
                     horizontalArrangement = Arrangement.spacedBy(AuxioSpace.md),
                     verticalArrangement = Arrangement.spacedBy(AuxioSpace.md),
                 ) {
-                    items(albums, key = { it.id }) { album ->
-                        Box(modifier = Modifier.animateItem()) {
+                    itemsIndexed(albums, key = { _, album -> album.id }) { idx, album ->
+                        Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                             AlbumGridCard(
                                 album = album,
                                 roundCovers = settings.roundCovers,
@@ -851,8 +852,8 @@ private fun LibraryTabContent(
                     contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
                     verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                 ) {
-                    items(artists, key = { it.id }) { artist ->
-                        Box(modifier = Modifier.animateItem()) {
+                    itemsIndexed(artists, key = { _, artist -> artist.id }) { idx, artist ->
+                        Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                             ArtistCardRow(
                                 artist = artist,
                                 roundCovers = settings.roundCovers,
@@ -884,8 +885,8 @@ private fun LibraryTabContent(
                     contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
                     verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                 ) {
-                    items(genres, key = { it.name }) { genre ->
-                        Box(modifier = Modifier.animateItem()) {
+                    itemsIndexed(genres, key = { _, genre -> genre.name }) { idx, genre ->
+                        Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                             GenreCardRow(
                                 genre = genre,
                                 onClick = { viewModel.openDetail(DetailRoute.GenreDetail(genre.name)) },
@@ -916,8 +917,8 @@ private fun LibraryTabContent(
                     contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
                     verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                 ) {
-                    items(folders, key = { it.path }) { folder ->
-                        Box(modifier = Modifier.animateItem()) {
+                    itemsIndexed(folders, key = { _, folder -> folder.path }) { idx, folder ->
+                        Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                             FolderCardRow(
                                 folder = folder,
                                 roundCovers = settings.roundCovers,
@@ -956,12 +957,12 @@ private fun LibraryTabContent(
                         text = stringResource(R.string.lbl_smart_lists),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = AuxioSpace.xs, vertical = AuxioSpace.xs),
+                        modifier = Modifier.creativeItemEntrance(0).padding(horizontal = AuxioSpace.xs, vertical = AuxioSpace.xs),
                     )
                 }
                 item(key = "smart_lists_row_1") {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().creativeItemEntrance(1),
                         horizontalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                     ) {
                         SmartListTile(
@@ -990,7 +991,7 @@ private fun LibraryTabContent(
                 }
                 item(key = "smart_lists_row_2") {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().creativeItemEntrance(2),
                         horizontalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                     ) {
                         SmartListTile(
@@ -1028,7 +1029,7 @@ private fun LibraryTabContent(
                             onClick = {
                                 viewModel.openDetail(DetailRoute.SmartPlaylistDetail(SmartPlaylistType.RECITATIONS))
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().creativeItemEntrance(3),
                         )
                     }
                 }
@@ -1036,7 +1037,7 @@ private fun LibraryTabContent(
                     val totalListenMs = remember(historyEntries) { historyEntries.sumOf { it.totalListenMs } }
                     val totalPlays = remember(historyEntries) { historyEntries.sumOf { it.playCount } }
                     InkletCard(
-                        modifier = Modifier.fillMaxWidth().testTag("listening_stats_card"),
+                        modifier = Modifier.fillMaxWidth().creativeItemEntrance(4).testTag("listening_stats_card"),
                         onClick = { viewModel.openSheet(ActiveSheet.ListeningStats) },
                         containerColor = MaterialTheme.colorScheme.surface,
                         ink = MaterialTheme.colorScheme.outlineVariant,
@@ -1085,7 +1086,7 @@ private fun LibraryTabContent(
                             onClick = { viewModel.openSheet(ActiveSheet.NewPlaylist) },
                             variant = InkletVariant.Solid,
                             cornerRadius = AuxioRadius.md,
-                            modifier = Modifier.fillMaxWidth().testTag("create_playlist_button"),
+                            modifier = Modifier.fillMaxWidth().creativeItemEntrance(5).testTag("create_playlist_button"),
                             seed = 501,
                         ) {
                             AuxioThemedIcon(
@@ -1106,8 +1107,8 @@ private fun LibraryTabContent(
                         )
                     }
                 } else {
-                    items(playlists, key = { it.id }) { playlist ->
-                        Box(modifier = Modifier.animateItem()) {
+                    itemsIndexed(playlists, key = { _, playlist -> playlist.id }) { idx, playlist ->
+                        Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                             PlaylistCardRow(
                                 playlist = playlist,
                                 onClick = {

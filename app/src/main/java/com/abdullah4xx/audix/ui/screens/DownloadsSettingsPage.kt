@@ -1,5 +1,12 @@
 package com.abdullah4xx.audix.ui.screens
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +22,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,17 +48,20 @@ import com.abdullah4xx.audix.data.AudioDownloadTask
 import com.abdullah4xx.audix.data.DownloadTaskStatus
 import com.abdullah4xx.audix.data.SharedLinkParser
 import com.abdullah4xx.audix.ui.components.AuxioTopBar
+import com.abdullah4xx.audix.ui.components.InkStateMessage
+import com.abdullah4xx.audix.ui.components.creativeItemEntrance
 import com.abdullah4xx.audix.ui.theme.AdaptiveButton
 import com.abdullah4xx.audix.ui.theme.AdaptiveCard
 import com.abdullah4xx.audix.ui.theme.AppVisualStyle
 import com.abdullah4xx.audix.ui.theme.AuxioButtonInkScope
-import com.abdullah4xx.audix.ui.theme.AuxioIcon
 import com.abdullah4xx.audix.ui.theme.AuxioRadius
 import com.abdullah4xx.audix.ui.theme.AuxioSpace
-import com.abdullah4xx.audix.ui.theme.AuxioThemedIcon
 import com.abdullah4xx.audix.ui.theme.BlurFloatingTopBarScaffold
+import com.abdullah4xx.audix.ui.theme.LocalAppReduceMotion
 import com.abdullah4xx.audix.ui.theme.LocalAppVisualStyle
 import dev.ggoggam.inklet.material3.InkletVariant
+import kotlin.math.PI
+import kotlin.math.sin
 
 @Composable
 internal fun DownloadsSettingsPage(
@@ -94,7 +106,11 @@ internal fun DownloadsSettingsPage(
                             onClick = { AudioDownloadManager.clearFinished(context) },
                             variant = InkletVariant.Outline,
                             cornerRadius = AuxioRadius.md,
-                            modifier = Modifier.fillMaxWidth().testTag("downloads_clear_button"),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .creativeItemEntrance(0)
+                                    .testTag("downloads_clear_button"),
                             seed = 6101,
                         ) {
                             Text(stringResource(R.string.dl_clear_finished), maxLines = 1)
@@ -105,36 +121,20 @@ internal fun DownloadsSettingsPage(
 
             if (tasks.isEmpty()) {
                 item(key = "dl_empty") {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 64.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        AuxioThemedIcon(
-                            icon = AuxioIcon.MusicNote,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(36.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.dl_empty_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.dl_empty_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    InkStateMessage(
+                        title = stringResource(R.string.dl_empty_title),
+                        description = stringResource(R.string.dl_empty_desc),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 44.dp),
+                    )
                 }
             } else {
-                items(tasks, key = { it.id }) { task ->
+                itemsIndexed(tasks, key = { _, t -> t.id }) { idx, task ->
                     DownloadTaskCard(
                         task = task,
                         onCancel = { AudioDownloadManager.cancel(task.id) },
                         onRetry = { AudioDownloadManager.retry(context, task.id) },
                         onRemove = { AudioDownloadManager.remove(context, task.id) },
+                        modifier = Modifier.animateItem().creativeItemEntrance(idx),
                     )
                 }
             }
@@ -148,7 +148,27 @@ private fun DownloadTaskCard(
     onCancel: () -> Unit,
     onRetry: () -> Unit,
     onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val reduceMotion = LocalAppReduceMotion.current
+    val pulsePhase =
+        if (task.isActive && !reduceMotion) {
+            val inf = rememberInfiniteTransition(label = "dl_active_pulse")
+            inf.animateFloat(
+                initialValue = 0f,
+                targetValue = (2f * PI).toFloat(),
+                animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart),
+                label = "dl_pulse_phase",
+            ).value
+        } else {
+            0f
+        }
+    val smoothProgress by
+        animateFloatAsState(
+            targetValue = (task.progress / 100f).coerceIn(0f, 1f),
+            animationSpec = tween(if (reduceMotion) 1 else 260),
+            label = "dl_progress",
+        )
     val statusText =
         when (task.status) {
             DownloadTaskStatus.QUEUED -> stringResource(R.string.dl_status_queued)
@@ -171,7 +191,7 @@ private fun DownloadTaskCard(
             .joinToString(" · ")
 
     AdaptiveCard(
-        modifier = Modifier.fillMaxWidth().testTag("dl_task_${task.id}"),
+        modifier = modifier.fillMaxWidth().testTag("dl_task_${task.id}"),
         containerColor = MaterialTheme.colorScheme.surface,
         ink = MaterialTheme.colorScheme.outlineVariant,
         cornerRadius = 20.dp,
@@ -186,6 +206,20 @@ private fun DownloadTaskCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                if (task.isActive) {
+                    val pulseScale = if (reduceMotion) 1f else 0.85f + 0.35f * ((sin(pulsePhase) + 1f) * 0.5f)
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(9.dp)
+                                .graphicsLayer {
+                                    scaleX = pulseScale
+                                    scaleY = pulseScale
+                                }
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -220,7 +254,7 @@ private fun DownloadTaskCard(
             if (task.isActive) {
                 if (task.status == DownloadTaskStatus.DOWNLOADING) {
                     LinearProgressIndicator(
-                        progress = { (task.progress / 100f).coerceIn(0f, 1f) },
+                        progress = { smoothProgress },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {

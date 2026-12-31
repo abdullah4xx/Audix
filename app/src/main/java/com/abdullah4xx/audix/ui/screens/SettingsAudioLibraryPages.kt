@@ -1,11 +1,7 @@
 package com.abdullah4xx.audix.ui.screens
 
-import android.content.Intent
-import android.media.audiofx.AudioEffect
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,23 +9,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abdullah4xx.audix.R
-import com.abdullah4xx.audix.data.AudixBackupStore
 import com.abdullah4xx.audix.data.AuxioSettings
 import com.abdullah4xx.audix.data.formatDuration
 import com.abdullah4xx.audix.ui.ActiveSheet
 import com.abdullah4xx.audix.ui.AuxioViewModel
 import com.abdullah4xx.audix.ui.components.AuxioTopBar
+import com.abdullah4xx.audix.ui.components.creativeItemEntrance
 import com.abdullah4xx.audix.ui.components.eqPresetLabelRes
 import com.abdullah4xx.audix.ui.theme.AppVisualStyle
 import com.abdullah4xx.audix.ui.theme.AuxioSpace
-import kotlinx.coroutines.launch
 import com.abdullah4xx.audix.ui.theme.BlurFloatingTopBarScaffold
 import com.abdullah4xx.audix.ui.theme.LocalAppVisualStyle
 import java.util.Locale
@@ -65,7 +58,10 @@ internal fun AudioSettingsPage(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "sec_volume_eq") {
-                SettingSectionHeader(title = stringResource(R.string.set_sec_volume_eq))
+                SettingSectionHeader(
+                    title = stringResource(R.string.set_sec_volume_eq),
+                    modifier = Modifier.creativeItemEntrance(0),
+                )
             }
             item(key = "audio_devices_entry") {
                 SettingActionRow(
@@ -74,6 +70,7 @@ internal fun AudioSettingsPage(
                     onClick = { viewModel.openSheet(ActiveSheet.AudioDevices) },
                     testTag = "setting_audio_devices",
                     seed = 2014,
+                    modifier = Modifier.creativeItemEntrance(1),
                 )
             }
             item(key = "open_volume_bar") {
@@ -83,6 +80,7 @@ internal fun AudioSettingsPage(
                     onClick = { viewModel.showVolumeHud() },
                     testTag = "setting_open_volume_bar",
                     seed = 2015,
+                    modifier = Modifier.creativeItemEntrance(2),
                 )
             }
             item(key = "volume_boost_toggle") {
@@ -95,6 +93,7 @@ internal fun AudioSettingsPage(
                     },
                     testTag = "setting_volume_boost",
                     seed = 2016,
+                    modifier = Modifier.creativeItemEntrance(3),
                 )
             }
             item(key = "equalizer") {
@@ -110,6 +109,7 @@ internal fun AudioSettingsPage(
                     onClick = { viewModel.openSheet(ActiveSheet.Equalizer) },
                     testTag = "setting_equalizer",
                     seed = 2017,
+                    modifier = Modifier.creativeItemEntrance(4),
                 )
             }
             item(key = "replay_gain_auto") {
@@ -122,6 +122,7 @@ internal fun AudioSettingsPage(
                     },
                     testTag = "setting_replay_gain_auto",
                     seed = 2026,
+                    modifier = Modifier.creativeItemEntrance(5),
                 )
             }
             item(key = "pre_amp") {
@@ -131,11 +132,15 @@ internal fun AudioSettingsPage(
                     onClick = { viewModel.openSheet(ActiveSheet.PreAmp) },
                     testTag = "setting_pre_amp",
                     seed = 2020,
+                    modifier = Modifier.creativeItemEntrance(6),
                 )
             }
             item(key = "sec_playback_tools") {
                 Spacer(modifier = Modifier.height(AuxioSpace.xs))
-                SettingSectionHeader(title = stringResource(R.string.set_sec_playback_tools))
+                SettingSectionHeader(
+                    title = stringResource(R.string.set_sec_playback_tools),
+                    modifier = Modifier.creativeItemEntrance(7),
+                )
             }
             item(key = "playback_speed") {
                 SettingActionRow(
@@ -144,6 +149,7 @@ internal fun AudioSettingsPage(
                     onClick = { viewModel.openSheet(ActiveSheet.PlaybackSpeed) },
                     testTag = "setting_playback_speed",
                     seed = 2019,
+                    modifier = Modifier.creativeItemEntrance(8),
                 )
             }
             item(key = "crossfade") {
@@ -159,6 +165,7 @@ internal fun AudioSettingsPage(
                     onClick = { viewModel.openSheet(ActiveSheet.Crossfade) },
                     testTag = "setting_crossfade",
                     seed = 2025,
+                    modifier = Modifier.creativeItemEntrance(9),
                 )
             }
             item(key = "sleep_timer") {
@@ -168,11 +175,15 @@ internal fun AudioSettingsPage(
                     onClick = { viewModel.openSheet(ActiveSheet.SleepTimer) },
                     testTag = "setting_sleep_timer",
                     seed = 2018,
+                    modifier = Modifier.creativeItemEntrance(10),
                 )
             }
             item(key = "sec_playback_behavior") {
                 Spacer(modifier = Modifier.height(AuxioSpace.xs))
-                SettingSectionHeader(title = stringResource(R.string.set_sec_playback_behavior))
+                SettingSectionHeader(
+                    title = stringResource(R.string.set_sec_playback_behavior),
+                    modifier = Modifier.creativeItemEntrance(11),
+                )
             }
             item(key = "keep_shuffle") {
                 SettingToggleRow(
@@ -184,6 +195,7 @@ internal fun AudioSettingsPage(
                     },
                     testTag = "setting_keep_shuffle",
                     seed = 2021,
+                    modifier = Modifier.creativeItemEntrance(12),
                 )
             }
             item(key = "remember_pause") {
@@ -196,6 +208,7 @@ internal fun AudioSettingsPage(
                     },
                     testTag = "setting_remember_pause",
                     seed = 2022,
+                    modifier = Modifier.creativeItemEntrance(13),
                 )
             }
             item(key = "rewind_prev") {
@@ -208,6 +221,7 @@ internal fun AudioSettingsPage(
                     },
                     testTag = "setting_rewind_prev",
                     seed = 2023,
+                    modifier = Modifier.creativeItemEntrance(14),
                 )
             }
             item(key = "repeat_pause") {
@@ -220,6 +234,7 @@ internal fun AudioSettingsPage(
                     },
                     testTag = "setting_repeat_pause",
                     seed = 2024,
+                    modifier = Modifier.creativeItemEntrance(15),
                 )
             }
             item(key = "auto_resume_long_tracks") {
@@ -232,6 +247,7 @@ internal fun AudioSettingsPage(
                     },
                     testTag = "setting_auto_resume_long",
                     seed = 2027,
+                    modifier = Modifier.creativeItemEntrance(16),
                 )
             }
         }
@@ -259,7 +275,10 @@ internal fun MusicSettingsPage(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "sec_layout_sorting") {
-                SettingSectionHeader(title = stringResource(R.string.set_sec_layout_sorting))
+                SettingSectionHeader(
+                    title = stringResource(R.string.set_sec_layout_sorting),
+                    modifier = Modifier.creativeItemEntrance(0),
+                )
             }
             item(key = "lib_tabs") {
                 SettingActionRow(
@@ -268,6 +287,7 @@ internal fun MusicSettingsPage(
                     onClick = { viewModel.openSheet(ActiveSheet.CustomizeTabs) },
                     testTag = "setting_lib_tabs",
                     seed = 2010,
+                    modifier = Modifier.creativeItemEntrance(1),
                 )
             }
             item(key = "intelligent_sorting") {
@@ -280,11 +300,15 @@ internal fun MusicSettingsPage(
                     },
                     testTag = "setting_intelligent_sorting",
                     seed = 2011,
+                    modifier = Modifier.creativeItemEntrance(2),
                 )
             }
             item(key = "sec_files_artists") {
                 Spacer(modifier = Modifier.height(AuxioSpace.xs))
-                SettingSectionHeader(title = stringResource(R.string.set_sec_files_artists))
+                SettingSectionHeader(
+                    title = stringResource(R.string.set_sec_files_artists),
+                    modifier = Modifier.creativeItemEntrance(3),
+                )
             }
             item(key = "exclude_non_music") {
                 SettingToggleRow(
@@ -296,6 +320,7 @@ internal fun MusicSettingsPage(
                     },
                     testTag = "setting_exclude_non_music",
                     seed = 2030,
+                    modifier = Modifier.creativeItemEntrance(4),
                 )
             }
             item(key = "hide_call_recordings") {
@@ -308,6 +333,7 @@ internal fun MusicSettingsPage(
                     },
                     testTag = "setting_hide_call_recordings",
                     seed = 2036,
+                    modifier = Modifier.creativeItemEntrance(5),
                 )
             }
             item(key = "min_track_duration") {
@@ -320,6 +346,7 @@ internal fun MusicSettingsPage(
                     onClick = { viewModel.openSheet(ActiveSheet.MinDurationPicker) },
                     testTag = "setting_min_duration",
                     seed = 2034,
+                    modifier = Modifier.creativeItemEntrance(6),
                 )
             }
             item(key = "excluded_folders") {
@@ -332,6 +359,7 @@ internal fun MusicSettingsPage(
                     onClick = { viewModel.openSheet(ActiveSheet.FolderFilter) },
                     testTag = "setting_excluded_folders",
                     seed = 2035,
+                    modifier = Modifier.creativeItemEntrance(7),
                 )
             }
             item(key = "hide_collaborators") {
@@ -344,6 +372,7 @@ internal fun MusicSettingsPage(
                     },
                     testTag = "setting_hide_collaborators",
                     seed = 2031,
+                    modifier = Modifier.creativeItemEntrance(8),
                 )
             }
             item(key = "separators") {
@@ -353,11 +382,15 @@ internal fun MusicSettingsPage(
                     onClick = { viewModel.openSheet(ActiveSheet.Separators) },
                     testTag = "setting_separators",
                     seed = 2032,
+                    modifier = Modifier.creativeItemEntrance(9),
                 )
             }
             item(key = "sec_refresh") {
                 Spacer(modifier = Modifier.height(AuxioSpace.xs))
-                SettingSectionHeader(title = stringResource(R.string.set_sec_refresh))
+                SettingSectionHeader(
+                    title = stringResource(R.string.set_sec_refresh),
+                    modifier = Modifier.creativeItemEntrance(10),
+                )
             }
             item(key = "rescan") {
                 SettingActionRow(
@@ -366,63 +399,7 @@ internal fun MusicSettingsPage(
                     onClick = { viewModel.scanLibrary() },
                     testTag = "setting_rescan",
                     seed = 2033,
-                )
-            }
-            item(key = "sec_backup") {
-                Spacer(modifier = Modifier.height(AuxioSpace.xs))
-                SettingSectionHeader(title = stringResource(R.string.set_sec_backup))
-            }
-            item(key = "backup_export") {
-                val context = LocalContext.current
-                val scope = rememberCoroutineScope()
-                val savedMsg = stringResource(R.string.msg_backup_saved)
-                val failMsg = stringResource(R.string.msg_backup_failed)
-                val exportLauncher =
-                    rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.CreateDocument("application/json"),
-                    ) { uri ->
-                        if (uri != null) {
-                            scope.launch {
-                                val ok = AudixBackupStore.writeToUri(context, uri, viewModel.buildBackupData())
-                                Toast.makeText(context, if (ok) savedMsg else failMsg, Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                SettingActionRow(
-                    title = stringResource(R.string.set_backup_export),
-                    subtitle = stringResource(R.string.set_backup_export_desc),
-                    onClick = { exportLauncher.launch("audix-backup.json") },
-                    testTag = "setting_backup_export",
-                    seed = 2040,
-                )
-            }
-            item(key = "backup_restore") {
-                val context = LocalContext.current
-                val scope = rememberCoroutineScope()
-                val restoredMsg = stringResource(R.string.msg_backup_restored)
-                val failMsg = stringResource(R.string.msg_backup_failed)
-                val restoreLauncher =
-                    rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.OpenDocument(),
-                    ) { uri ->
-                        if (uri != null) {
-                            scope.launch {
-                                val data = AudixBackupStore.readFromUri(context, uri, settings)
-                                if (data != null) {
-                                    viewModel.restoreBackup(data)
-                                    Toast.makeText(context, restoredMsg, Toast.LENGTH_SHORT).show()
-                                } else {
-                                    Toast.makeText(context, failMsg, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                    }
-                SettingActionRow(
-                    title = stringResource(R.string.set_backup_restore),
-                    subtitle = stringResource(R.string.set_backup_restore_desc),
-                    onClick = { restoreLauncher.launch(arrayOf("application/json", "text/plain")) },
-                    testTag = "setting_backup_restore",
-                    seed = 2041,
+                    modifier = Modifier.creativeItemEntrance(11),
                 )
             }
         }

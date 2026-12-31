@@ -10,6 +10,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -579,39 +580,166 @@ fun InkEmptyIllustration(
 ) {
     when (LocalAppVisualStyle.current) {
         AppVisualStyle.LIQUID_GLASS -> {
+            val reduceMotion = LocalAppReduceMotion.current
+            val inf = if (!reduceMotion) rememberInfiniteTransition(label = "liquid_empty_anim") else null
+            val floatPhase =
+                inf?.animateFloat(
+                    initialValue = 0f,
+                    targetValue = (2f * PI).toFloat(),
+                    animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Restart),
+                    label = "liquid_float_phase",
+                )?.value ?: 0f
+            val rippleT =
+                inf?.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
+                    label = "liquid_ripple_t",
+                )?.value ?: 0.35f
+            val primary = MaterialTheme.colorScheme.primary
+            val tertiary = MaterialTheme.colorScheme.tertiary
             Box(
-                modifier =
-                    modifier
-                        .size(104.dp)
-                        .liquidGlass(shape = CircleShape, preset = LiquidGlassPreset.DROPLENS),
+                modifier = modifier.size(136.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                AuxioThemedIcon(
-                    icon = AuxioIcon.LibraryMusic,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(44.dp),
-                )
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val baseR = size.minDimension * 0.34f
+                    val maxR = size.minDimension * 0.49f
+                    if (!reduceMotion) {
+                        for (ring in 0..1) {
+                            val t = (rippleT + ring * 0.5f) % 1f
+                            val r = baseR + (maxR - baseR) * t
+                            val alpha = (1f - t) * 0.36f
+                            drawCircle(
+                                color = (if (ring == 0) primary else tertiary).copy(alpha = alpha),
+                                radius = r,
+                                center = Offset(cx, cy),
+                                style = Stroke(width = 1.6.dp.toPx()),
+                            )
+                        }
+                        // Orbiting prismatic glint spark
+                        val orbAngle = floatPhase + (seed % 5)
+                        val orbR = size.minDimension * 0.41f
+                        drawCircle(
+                            color = primary.copy(alpha = 0.72f),
+                            radius = 3.2.dp.toPx(),
+                            center = Offset(cx + cos(orbAngle) * orbR, cy + sin(orbAngle) * orbR),
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.85f),
+                            radius = 1.5.dp.toPx(),
+                            center = Offset(cx + cos(orbAngle) * orbR, cy + sin(orbAngle) * orbR),
+                        )
+                    }
+                }
+                Box(
+                    modifier =
+                        Modifier
+                            .size(96.dp)
+                            .graphicsLayer {
+                                if (!reduceMotion) {
+                                    translationY = sin(floatPhase) * 4.5.dp.toPx()
+                                    val breathe = 1f + sin(floatPhase * 1.4f) * 0.03f
+                                    scaleX = breathe
+                                    scaleY = breathe
+                                }
+                            }
+                            .liquidGlass(shape = CircleShape, preset = LiquidGlassPreset.DROPLENS),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AuxioThemedIcon(
+                        icon = AuxioIcon.LibraryMusic,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier =
+                            Modifier
+                                .size(42.dp)
+                                .graphicsLayer {
+                                    if (!reduceMotion) {
+                                        rotationZ = sin(floatPhase * 1.1f) * 5f
+                                    }
+                                },
+                    )
+                }
             }
             return
         }
         AppVisualStyle.MATERIAL3 -> {
+            val reduceMotion = LocalAppReduceMotion.current
+            val inf = if (!reduceMotion) rememberInfiniteTransition(label = "m3_empty_anim") else null
+            val bouncePhase =
+                inf?.animateFloat(
+                    initialValue = 0f,
+                    targetValue = (2f * PI).toFloat(),
+                    animationSpec = infiniteRepeatable(tween(2800, easing = LinearEasing), RepeatMode.Restart),
+                    label = "m3_bounce_phase",
+                )?.value ?: 0f
+            val sparkPhase =
+                inf?.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+                    label = "m3_spark_phase",
+                )?.value ?: 0.2f
+            val tertiary = MaterialTheme.colorScheme.tertiary
+            val primary = MaterialTheme.colorScheme.primary
             Box(
-                modifier = modifier.size(124.dp),
+                modifier = modifier.size(134.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                com.abdullah4xx.audix.ui.theme.M3ScallopedAura(
-                    isPlaying = false,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    lobes = 10,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                AuxioThemedIcon(
-                    icon = AuxioIcon.LibraryMusic,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(46.dp),
-                )
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    if (!reduceMotion) {
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        for (i in 0..2) {
+                            val t = (sparkPhase + i * 0.33f) % 1f
+                            val ang = bouncePhase + i * 2.1f
+                            val dist = size.minDimension * (0.39f + 0.08f * sin(t * PI).toFloat())
+                            val alpha = sin(t * PI).toFloat() * 0.75f
+                            drawCircle(
+                                color = (if (i % 2 == 0) tertiary else primary).copy(alpha = alpha),
+                                radius = (if (i == 0) 3.6.dp else 2.6.dp).toPx(),
+                                center = Offset(cx + cos(ang) * dist, cy + sin(ang) * dist),
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier =
+                        Modifier
+                            .size(116.dp)
+                            .graphicsLayer {
+                                if (!reduceMotion) {
+                                    translationY = sin(bouncePhase) * 3.5.dp.toPx()
+                                }
+                            },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    com.abdullah4xx.audix.ui.theme.M3ScallopedAura(
+                        isPlaying = !reduceMotion,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        lobes = 10,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    AuxioThemedIcon(
+                        icon = AuxioIcon.LibraryMusic,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier =
+                            Modifier
+                                .size(44.dp)
+                                .graphicsLayer {
+                                    if (!reduceMotion) {
+                                        val s = 1f + sin(bouncePhase * 2f) * 0.06f
+                                        scaleX = s
+                                        scaleY = s
+                                        rotationZ = sin(bouncePhase) * 6f
+                                    }
+                                },
+                    )
+                }
             }
             return
         }
@@ -778,13 +906,16 @@ fun InkStateMessage(
     ) {
         if (isLoading) {
             InkletCircularProgressIndicator(
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(48.dp).creativeItemEntrance(0),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.outlineVariant,
                 seed = 77,
             )
         } else {
-            InkEmptyIllustration(seed = title.hashCode())
+            InkEmptyIllustration(
+                seed = title.hashCode(),
+                modifier = Modifier.creativeItemEntrance(0),
+            )
         }
         if (title.isNotBlank()) {
             Text(
@@ -792,6 +923,7 @@ fun InkStateMessage(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.creativeItemEntrance(1),
             )
         }
         if (description.isNotBlank()) {
@@ -800,6 +932,7 @@ fun InkStateMessage(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.creativeItemEntrance(2),
             )
         }
         if (actionLabel != null && onAction != null) {
@@ -808,7 +941,7 @@ fun InkStateMessage(
                     onClick = onAction,
                     variant = InkletVariant.Solid,
                     cornerRadius = AuxioRadius.md,
-                    modifier = Modifier.testTag("state_action_button"),
+                    modifier = Modifier.creativeItemEntrance(3).testTag("state_action_button"),
                     seed = actionLabel.hashCode(),
                 ) {
                     Text(actionLabel)
@@ -966,11 +1099,7 @@ fun AuxioTopBar(
                         contentAlignment = Alignment.Center,
                     ) {
                         androidx.compose.foundation.Image(
-                            painter =
-                                androidx.compose.ui.res.painterResource(
-                                    if (isDark) R.drawable.auxio_ink_icon_dark
-                                    else R.drawable.auxio_ink_icon_art_1798451257212,
-                                ),
+                            painter = androidx.compose.ui.res.painterResource(R.drawable.auxio_ink_icon_dark),
                             contentDescription = title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize().clip(CircleShape),
@@ -1805,16 +1934,30 @@ private fun BottomNavItem(
     seed: Int,
     modifier: Modifier = Modifier,
 ) {
-    val contentColor =
-        if (selected) {
-            MaterialTheme.colorScheme.onSecondaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+    val reduceMotion = LocalAppReduceMotion.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val contentColor by
+        animateColorAsState(
+            targetValue =
+                if (selected) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            animationSpec = tween(if (reduceMotion) 1 else 220),
+            label = "bottom_nav_color",
+        )
+    val selectedScale by
+        animateFloatAsState(
+            targetValue = if (selected && !reduceMotion) 1.05f else 1f,
+            animationSpec = spring(dampingRatio = 0.52f, stiffness = Spring.StiffnessMedium),
+            label = "bottom_nav_scale",
+        )
     Box(
         modifier =
             modifier
                 .height(48.dp)
+                .creativePressBounce(interactionSource = interactionSource, pressedScale = 0.94f)
                 .then(
                     if (selected) {
                         Modifier.inkletSurface(
@@ -1832,7 +1975,11 @@ private fun BottomNavItem(
                     },
                 )
                 .clip(RoundedCornerShape(AuxioRadius.md))
-                .clickable(onClick = onClick),
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = androidx.compose.material3.ripple(),
+                    onClick = onClick,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -1844,7 +1991,13 @@ private fun BottomNavItem(
                 icon = icon,
                 contentDescription = label,
                 tint = contentColor,
-                modifier = Modifier.size(20.dp),
+                modifier =
+                    Modifier
+                        .size(20.dp)
+                        .graphicsLayer {
+                            scaleX = selectedScale
+                            scaleY = selectedScale
+                        },
             )
             Text(
                 text = label,

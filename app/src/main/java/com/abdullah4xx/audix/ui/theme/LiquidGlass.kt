@@ -190,97 +190,11 @@ val LiquidGlassShapes =
         extraLarge = RoundedCornerShape(34.dp),
     )
 
-private val LiquidDisplayFont = FontFamily(Font(R.font.space_grotesk))
+fun createLiquidGlassTypography(fontFamily: FontFamily): Typography =
+    createAudixTypography(fontFamily)
 
-/** Dedicated typography scale for Liquid Glass (crisp geometric display headings, tight tracking, tabular numerals). */
-val LiquidGlassTypography =
-    Typography(
-        headlineMedium =
-            TextStyle(
-                fontFamily = LiquidDisplayFont,
-                fontWeight = FontWeight.Bold,
-                fontSize = 27.sp,
-                lineHeight = 34.sp,
-                letterSpacing = (-0.5).sp,
-            ),
-        headlineSmall =
-            TextStyle(
-                fontFamily = LiquidDisplayFont,
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                lineHeight = 29.sp,
-                letterSpacing = (-0.35).sp,
-            ),
-        titleLarge =
-            TextStyle(
-                fontFamily = LiquidDisplayFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 20.sp,
-                lineHeight = 26.sp,
-                letterSpacing = (-0.25).sp,
-            ),
-        titleMedium =
-            TextStyle(
-                fontFamily = LiquidDisplayFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.5.sp,
-                lineHeight = 22.sp,
-                letterSpacing = (-0.15).sp,
-            ),
-        titleSmall =
-            TextStyle(
-                fontFamily = LiquidDisplayFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.5.sp,
-                lineHeight = 20.sp,
-                letterSpacing = (-0.1).sp,
-            ),
-        bodyLarge =
-            TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Normal,
-                fontSize = 15.5.sp,
-                lineHeight = 22.sp,
-            ),
-        bodyMedium =
-            TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Normal,
-                fontSize = 14.sp,
-                lineHeight = 21.sp,
-            ),
-        bodySmall =
-            TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Normal,
-                fontSize = 12.5.sp,
-                lineHeight = 18.sp,
-            ),
-        labelLarge =
-            TextStyle(
-                fontFamily = LiquidDisplayFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.5.sp,
-                lineHeight = 18.sp,
-                letterSpacing = 0.05.sp,
-            ),
-        labelMedium =
-            TextStyle(
-                fontFamily = LiquidDisplayFont,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                fontFeatureSettings = "tnum",
-            ),
-        labelSmall =
-            TextStyle(
-                fontFamily = LiquidDisplayFont,
-                fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
-                lineHeight = 15.sp,
-                fontFeatureSettings = "tnum",
-            ),
-    )
+/** Dedicated typography scale for Liquid Glass using Caveat & Aref Ruqaa. */
+val LiquidGlassTypography = createAudixTypography()
 
 /** Elastic spring physics calibrated specifically for silky Liquid Glass droplets and fluid lenses. */
 object LiquidGlassMotion {

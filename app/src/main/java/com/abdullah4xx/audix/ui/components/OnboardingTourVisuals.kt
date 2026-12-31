@@ -302,7 +302,7 @@ internal fun OnboardingStyleSpecimen(
                 ) {
                     Text(
                         text = stringResource(R.string.onb_preview_title),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = inkPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

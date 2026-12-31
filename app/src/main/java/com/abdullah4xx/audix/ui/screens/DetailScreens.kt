@@ -14,9 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import com.abdullah4xx.audix.ui.components.AuxioTopBar
 import com.abdullah4xx.audix.ui.components.InkCoverArt
 import com.abdullah4xx.audix.ui.components.InkStateMessage
 import com.abdullah4xx.audix.ui.components.SongCardRow
+import com.abdullah4xx.audix.ui.components.creativeItemEntrance
 import com.abdullah4xx.audix.ui.theme.AdaptiveButton as InkletButton
 import com.abdullah4xx.audix.ui.theme.AdaptiveIconButton as InkletIconButton
 import com.abdullah4xx.audix.ui.theme.AppVisualStyle
@@ -129,7 +131,7 @@ fun DetailRouteScreen(
                     ) {
                         item(key = "artist_header") {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = AuxioSpace.sm),
+                                modifier = Modifier.fillMaxWidth().creativeItemEntrance(0).padding(bottom = AuxioSpace.sm),
                                 horizontalArrangement = Arrangement.spacedBy(AuxioSpace.md),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -166,7 +168,7 @@ fun DetailRouteScreen(
                                     text = stringResource(R.string.lbl_artist_albums),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.padding(vertical = AuxioSpace.xs),
+                                    modifier = Modifier.creativeItemEntrance(1).padding(vertical = AuxioSpace.xs),
                                 )
                             }
                             item(key = "artist_albums_row") {
@@ -174,14 +176,14 @@ fun DetailRouteScreen(
                                     horizontalArrangement = Arrangement.spacedBy(AuxioSpace.md),
                                     contentPadding = PaddingValues(vertical = AuxioSpace.xs),
                                 ) {
-                                    items(artist.albums, key = { it.id }) { album ->
+                                    itemsIndexed(artist.albums, key = { _, album -> album.id }) { aIdx, album ->
                                         AlbumGridCard(
                                             album = album,
                                             roundCovers = settings.roundCovers,
                                             onClick = {
                                                 viewModel.openDetail(DetailRoute.AlbumDetail(album.id))
                                             },
-                                            modifier = Modifier.width(156.dp),
+                                            modifier = Modifier.width(156.dp).animateItem().creativeItemEntrance(aIdx),
                                         )
                                     }
                                 }
@@ -193,21 +195,20 @@ fun DetailRouteScreen(
                                 text = stringResource(R.string.lbl_songs),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.padding(top = AuxioSpace.sm),
+                                modifier = Modifier.creativeItemEntrance(2).padding(top = AuxioSpace.sm),
                             )
                         }
-                        items(artist.songs, key = { it.id }) { song ->
-                            SongCardRow(
-                                song = song,
-                                isCurrent = playbackState.currentSong?.id == song.id,
-                                isPlaying = playbackState.isPlaying,
-                                roundCovers = settings.roundCovers,
-                                onClick = {
-                                    val idx = artist.songs.indexOf(song).coerceAtLeast(0)
-                                    viewModel.playSongs(artist.songs, idx)
-                                },
-                                onMoreClick = { viewModel.openSheet(ActiveSheet.SongMenu(song)) },
-                            )
+                        itemsIndexed(artist.songs, key = { _, song -> song.id }) { idx, song ->
+                            Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
+                                SongCardRow(
+                                    song = song,
+                                    isCurrent = playbackState.currentSong?.id == song.id,
+                                    isPlaying = playbackState.isPlaying,
+                                    roundCovers = settings.roundCovers,
+                                    onClick = { viewModel.playSongs(artist.songs, idx) },
+                                    onMoreClick = { viewModel.openSheet(ActiveSheet.SongMenu(song)) },
+                                )
+                            }
                         }
                     }
                 }
@@ -283,7 +284,7 @@ fun DetailRouteScreen(
                     ) {
                         item(key = "folder_header") {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = AuxioSpace.sm),
+                                modifier = Modifier.fillMaxWidth().creativeItemEntrance(0).padding(bottom = AuxioSpace.sm),
                                 verticalArrangement = Arrangement.spacedBy(AuxioSpace.xs),
                             ) {
                                 Text(
@@ -299,16 +300,17 @@ fun DetailRouteScreen(
                                 )
                             }
                         }
-                        items(folder.songs, key = { it.id }) { song ->
-                            val idx = folder.songs.indexOf(song).coerceAtLeast(0)
-                            SongCardRow(
-                                song = song,
-                                isCurrent = playbackState.currentSong?.id == song.id,
-                                isPlaying = playbackState.isPlaying,
-                                roundCovers = settings.roundCovers,
-                                onClick = { viewModel.playSongs(folder.songs, idx) },
-                                onMoreClick = { viewModel.openSheet(ActiveSheet.SongMenu(song)) },
-                            )
+                        itemsIndexed(folder.songs, key = { _, song -> song.id }) { idx, song ->
+                            Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
+                                SongCardRow(
+                                    song = song,
+                                    isCurrent = playbackState.currentSong?.id == song.id,
+                                    isPlaying = playbackState.isPlaying,
+                                    roundCovers = settings.roundCovers,
+                                    onClick = { viewModel.playSongs(folder.songs, idx) },
+                                    onMoreClick = { viewModel.openSheet(ActiveSheet.SongMenu(song)) },
+                                )
+                            }
                         }
                     }
                 }
@@ -380,25 +382,24 @@ fun DetailRouteScreen(
                                 PlayShuffleRow(
                                     onPlay = { viewModel.playSongs(songs, 0) },
                                     onShuffle = { viewModel.playSongs(songs, 0, shuffle = true) },
-                                    modifier = Modifier.padding(bottom = AuxioSpace.sm),
+                                    modifier = Modifier.creativeItemEntrance(0).padding(bottom = AuxioSpace.sm),
                                 )
                             }
-                            items(songs, key = { it.id }) { song ->
-                                SongCardRow(
-                                    song = song,
-                                    isCurrent = playbackState.currentSong?.id == song.id,
-                                    isPlaying = playbackState.isPlaying,
-                                    roundCovers = settings.roundCovers,
-                                    onClick = {
-                                        val idx = songs.indexOf(song).coerceAtLeast(0)
-                                        viewModel.playSongs(songs, idx)
-                                    },
-                                    onMoreClick = {
-                                        viewModel.openSheet(
-                                            ActiveSheet.SongMenu(song, fromPlaylistId = playlist.id),
-                                        )
-                                    },
-                                )
+                            itemsIndexed(songs, key = { _, song -> song.id }) { idx, song ->
+                                Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
+                                    SongCardRow(
+                                        song = song,
+                                        isCurrent = playbackState.currentSong?.id == song.id,
+                                        isPlaying = playbackState.isPlaying,
+                                        roundCovers = settings.roundCovers,
+                                        onClick = { viewModel.playSongs(songs, idx) },
+                                        onMoreClick = {
+                                            viewModel.openSheet(
+                                                ActiveSheet.SongMenu(song, fromPlaylistId = playlist.id),
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -503,7 +504,7 @@ fun DetailRouteScreen(
                             val context = LocalContext.current
                             val savedMsg = stringResource(R.string.msg_smart_saved_playlist, title)
                             Column(
-                                modifier = Modifier.padding(bottom = AuxioSpace.sm),
+                                modifier = Modifier.creativeItemEntrance(0).padding(bottom = AuxioSpace.sm),
                                 verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                             ) {
                                 PlayShuffleRow(
@@ -532,17 +533,18 @@ fun DetailRouteScreen(
                                 }
                             }
                         }
-                        items(smartSongs, key = { it.id }) { song ->
-                            val idx = smartSongs.indexOf(song).coerceAtLeast(0)
-                            SongCardRow(
-                                song = song,
-                                isCurrent = playbackState.currentSong?.id == song.id,
-                                isPlaying = playbackState.isPlaying,
-                                roundCovers = settings.roundCovers,
-                                leadingIndex = if (route.type == SmartPlaylistType.MOST_PLAYED) idx + 1 else null,
-                                onClick = { viewModel.playSongs(smartSongs, idx) },
-                                onMoreClick = { viewModel.openSheet(ActiveSheet.SongMenu(song)) },
-                            )
+                        itemsIndexed(smartSongs, key = { _, song -> song.id }) { idx, song ->
+                            Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
+                                SongCardRow(
+                                    song = song,
+                                    isCurrent = playbackState.currentSong?.id == song.id,
+                                    isPlaying = playbackState.isPlaying,
+                                    roundCovers = settings.roundCovers,
+                                    leadingIndex = if (route.type == SmartPlaylistType.MOST_PLAYED) idx + 1 else null,
+                                    onClick = { viewModel.playSongs(smartSongs, idx) },
+                                    onMoreClick = { viewModel.openSheet(ActiveSheet.SongMenu(song)) },
+                                )
+                            }
                         }
                     }
                 }
@@ -589,7 +591,7 @@ private fun AlbumDetailContent(
         ) {
             item(key = "detail_hero") {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = AuxioSpace.sm),
+                    modifier = Modifier.fillMaxWidth().creativeItemEntrance(0).padding(bottom = AuxioSpace.sm),
                     horizontalArrangement = Arrangement.spacedBy(AuxioSpace.md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -627,17 +629,18 @@ private fun AlbumDetailContent(
                     }
                 }
             }
-            items(songs, key = { it.id }) { song ->
-                val idx = songs.indexOf(song).coerceAtLeast(0)
-                SongCardRow(
-                    song = song,
-                    isCurrent = playbackState.currentSong?.id == song.id,
-                    isPlaying = playbackState.isPlaying,
-                    roundCovers = roundCovers,
-                    leadingIndex = if (showTrackIndex && song.trackNumber > 0) song.trackNumber else null,
-                    onClick = { onSongClick(idx) },
-                    onMoreClick = { onSongMore(song) },
-                )
+            itemsIndexed(songs, key = { _, song -> song.id }) { idx, song ->
+                Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
+                    SongCardRow(
+                        song = song,
+                        isCurrent = playbackState.currentSong?.id == song.id,
+                        isPlaying = playbackState.isPlaying,
+                        roundCovers = roundCovers,
+                        leadingIndex = if (showTrackIndex && song.trackNumber > 0) song.trackNumber else null,
+                        onClick = { onSongClick(idx) },
+                        onMoreClick = { onSongMore(song) },
+                    )
+                }
             }
         }
     }

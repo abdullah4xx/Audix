@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "CloudSettingsBackup": {
+      "title": "CloudSettingsBackup",
+      "description": "Per-user Audix preferences backup stored under the user's own authenticated UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching request.auth.uid"
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "description": "Backup schema version (1..10)"
+        },
+        "themeMode": {
+          "type": "string",
+          "description": "ThemeMode enum name"
+        },
+        "visualStyle": {
+          "type": "string",
+          "description": "AppVisualStyle enum name"
+        },
+        "m3AccentKey": {
+          "type": "string",
+          "description": "Material 3 accent key or custom hex key"
+        },
+        "appLanguage": {
+          "type": "string",
+          "description": "AppLanguage enum name"
+        },
+        "roundCovers": {
+          "type": "boolean",
+          "description": "Circular album covers toggle"
+        },
+        "reduceMotion": {
+          "type": "boolean",
+          "description": "Reduced motion toggle"
+        },
+        "hideCollaborators": {
+          "type": "boolean",
+          "description": "Hide collaborating artists toggle"
+        },
+        "intelligentSorting": {
+          "type": "boolean",
+          "description": "Smart sorting toggle"
+        },
+        "excludeNonMusic": {
+          "type": "boolean",
+          "description": "Exclude short clips toggle"
+        },
+        "hideCallRecordings": {
+          "type": "boolean",
+          "description": "Hide call recordings toggle"
+        },
+        "minTrackDurationSec": {
+          "type": "integer",
+          "description": "Minimum track duration in seconds (0..300)"
+        },
+        "excludedFolderPaths": {
+          "type": "array",
+          "description": "Bounded list of excluded folder paths (max 64)"
+        },
+        "visibleTabs": {
+          "type": "array",
+          "description": "Ordered list of visible LibraryTab keys (1..10)"
+        },
+        "keepShuffle": {
+          "type": "boolean",
+          "description": "Keep shuffle mode active"
+        },
+        "rememberPause": {
+          "type": "boolean",
+          "description": "Remember pause when skipping"
+        },
+        "rewindBeforePrev": {
+          "type": "boolean",
+          "description": "Restart track before previous"
+        },
+        "repeatPause": {
+          "type": "boolean",
+          "description": "Pause when repeating"
+        },
+        "volumeBoostEnabled": {
+          "type": "boolean",
+          "description": "Volume boost enabled"
+        },
+        "preAmpDb": {
+          "type": "number",
+          "description": "Pre-amp gain in dB (-15..15)"
+        },
+        "eqEnabled": {
+          "type": "boolean",
+          "description": "Equalizer enabled"
+        },
+        "eqPreset": {
+          "type": "string",
+          "description": "Equalizer preset key"
+        },
+        "eqBandLevelsMb": {
+          "type": "array",
+          "description": "Five 5-band EQ levels in millibels"
+        },
+        "replayGainEnabled": {
+          "type": "boolean",
+          "description": "ReplayGain headroom enabled"
+        },
+        "lyricsFontScale": {
+          "type": "number",
+          "description": "Lyrics text scale (0.85..1.4)"
+        },
+        "autoResumeLongTracks": {
+          "type": "boolean",
+          "description": "Auto-resume tracks 5 min or longer"
+        },
+        "sepComma": {
+          "type": "boolean",
+          "description": "Comma separator toggle"
+        },
+        "sepSlash": {
+          "type": "boolean",
+          "description": "Slash separator toggle"
+        },
+        "sepAnd": {
+          "type": "boolean",
+          "description": "Ampersand separator toggle"
+        },
+        "sepPlus": {
+          "type": "boolean",
+          "description": "Plus separator toggle"
+        },
+        "crossfadeSec": {
+          "type": "integer",
+          "description": "Crossfade seconds (0..10)"
+        },
+        "customWallpaperDim": {
+          "type": "number",
+          "description": "Wallpaper overlay dim (0.0..0.78)"
+        },
+        "customWallpaperEnabled": {
+          "type": "boolean",
+          "description": "Wallpaper enabled toggle"
+        },
+        "customWallpaperAllThemes": {
+          "type": "boolean",
+          "description": "Show wallpaper in all themes toggle"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written with FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last backup server timestamp written with FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "schemaVersion",
+        "themeMode",
+        "visualStyle",
+        "m3AccentKey",
+        "appLanguage",
+        "roundCovers",
+        "reduceMotion",
+        "hideCollaborators",
+        "intelligentSorting",
+        "excludeNonMusic",
+        "hideCallRecordings",
+        "minTrackDurationSec",
+        "excludedFolderPaths",
+        "visibleTabs",
+        "keepShuffle",
+        "rememberPause",
+        "rewindBeforePrev",
+        "repeatPause",
+        "volumeBoostEnabled",
+        "preAmpDb",
+        "eqEnabled",
+        "eqPreset",
+        "eqBandLevelsMb",
+        "replayGainEnabled",
+        "lyricsFontScale",
+        "autoResumeLongTracks",
+        "sepComma",
+        "sepSlash",
+        "sepAnd",
+        "sepPlus",
+        "crossfadeSec",
+        "customWallpaperDim",
+        "customWallpaperEnabled",
+        "customWallpaperAllThemes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/backups/{backupId}": {
+      "schema": {
+        "$ref": "#/entities/CloudSettingsBackup"
+      },
+      "description": "Per-user settings backup isolated exclusively to the owning Google account."
+    }
+  }
+}
