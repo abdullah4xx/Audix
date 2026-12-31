@@ -12,6 +12,7 @@ belongs to was actually reached, and a step that cannot find its target is
 reported and skipped instead of producing a wrong picture.
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -212,6 +213,78 @@ def clear_dialogs(root=None, rounds=4):
     return root
 
 
+# The shots must show one known look, whatever the build's default is.
+CAPTURE_STYLE = "INKLET"   # Ink & paper
+CAPTURE_THEME = "DARK"
+
+PREF_FILE = "audix_install_state.xml"
+DATASTORE_FILE = "auxio_settings.preferences_pb"
+
+
+def _varint(value):
+    out = bytearray()
+    while True:
+        byte = value & 0x7F
+        value >>= 7
+        out.append(byte | (0x80 if value else 0))
+        if not value:
+            return bytes(out)
+
+
+def _pb_string(field, text):
+    data = text.encode()
+    return bytes([(field << 3) | 2]) + _varint(len(data)) + data
+
+
+def _preferences_pb(pairs):
+    """Encode androidx.datastore PreferencesProto: map<string, Value{string}>."""
+    out = bytearray()
+    for key, value in pairs:
+        value_msg = _pb_string(5, value)
+        entry = _pb_string(1, key) + bytes([0x12]) + _varint(len(value_msg)) + value_msg
+        out += bytes([0x0A]) + _varint(len(entry)) + entry
+    return bytes(out)
+
+
+def seed_look(style=CAPTURE_STYLE, theme=CAPTURE_THEME):
+    """Write the appearance the shots should show before the app is started.
+
+    The appearance lives in two places: the install snapshot (SharedPreferences,
+    read as the very first value) and the DataStore flow that replaces it a
+    moment later. Both are written, so the look is the same on every launch and
+    the onboarding tour does not appear.
+    """
+    prefs = (
+        "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
+        "<map>\n"
+        f"    <string name=\"snap_theme_mode\">{theme}</string>\n"
+        f"    <string name=\"snap_visual_style\">{style}</string>\n"
+        "    <boolean name=\"first_install_onboarding_done\" value=\"true\" />\n"
+        "</map>\n"
+    )
+    Path("/tmp/" + PREF_FILE).write_text(prefs, encoding="utf-8")
+    Path("/tmp/" + DATASTORE_FILE).write_bytes(
+        _preferences_pb([("theme_mode", theme), ("visual_style", style)])
+    )
+
+    adb("root")
+    adb("wait-for-device")
+    time.sleep(2)
+    adb("shell", "am", "force-stop", PKG)
+    for local, remote in (
+        (PREF_FILE, "shared_prefs/" + PREF_FILE),
+        (DATASTORE_FILE, "files/datastore/" + DATASTORE_FILE),
+    ):
+        adb("push", "/tmp/" + local, "/data/local/tmp/" + local)
+        adb("shell", "mkdir", "-p", os.path.dirname("/data/data/" + PKG + "/" + remote))
+        adb("shell", "cp", "/data/local/tmp/" + local, "/data/data/" + PKG + "/" + remote)
+        target = "/data/data/" + PKG + "/" + remote
+        owner = adb("shell", "stat", "-c", "%u:%g", "/data/data/" + PKG).stdout.strip()
+        adb("shell", "chown", owner, target)
+    out = adb("shell", "cat", "/data/data/" + PKG + "/files/datastore/" + DATASTORE_FILE, binary=True)
+    print("seeded look:", style, theme, "datastore bytes:", len(out.stdout or b""))
+
+
 def wait_for_songs(timeout=60):
     deadline = time.time() + timeout
     root = tree()
@@ -259,6 +332,7 @@ def open_settings():
 
 def main():
     print("display:", adb("shell", "wm", "size").stdout.strip(), adb("shell", "wm", "density").stdout.strip())
+    seed_look()
     adb("shell", "am", "force-stop", PKG)
     adb("shell", "pm", "grant", PKG, "android.permission.READ_MEDIA_AUDIO")
     adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
