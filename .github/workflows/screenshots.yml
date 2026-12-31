@@ -4,6 +4,11 @@ name: Screenshots
 # Run it from the Actions tab, then download the "screenshots" artifact.
 
 on:
+  # Also runs when the capture setup itself changes, so the shots in docs/img stay current.
+  push:
+    paths:
+      - '.github/workflows/screenshots.yml'
+      - 'scripts/capture-screenshots.py'
   workflow_dispatch:
     inputs:
       apk_url:
