@@ -18,6 +18,8 @@ on:
       - '**.md'
       - 'docs/**'
       - '.github/**'
+      # capture/proof helpers used by the emulator workflows, not app code
+      - 'scripts/**'
   workflow_dispatch:
     inputs:
       tag:
