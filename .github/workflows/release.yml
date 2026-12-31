@@ -234,8 +234,9 @@ jobs:
           done
           NEW=$("$APKSIGNER" verify --print-certs out/Audix-update.apk | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           echo "new build key: $NEW"
+          # The first release has nothing to compare against; that is not a failure.
           ASSET=$(gh release view --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '[.assets[] | select(.name | test("Audix-update.apk"))][0].url // empty')
+            --jq '[.assets[] | select(.name | test("Audix-update.apk"))][0].url // empty' 2>/dev/null || true)
           if [ -z "$ASSET" ]; then
             echo "No earlier release to compare with yet; this one sets the key."
             exit 0
