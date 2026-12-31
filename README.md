@@ -27,10 +27,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/shot-1.png" width="23%" alt="Library" />
-  <img src="docs/img/shot-2.png" width="23%" alt="Now playing" />
-  <img src="docs/img/shot-3.png" width="23%" alt="Queue" />
-  <img src="docs/img/shot-4.png" width="23%" alt="Settings" />
+  <img src="docs/img/shot-1.png" width="31%" alt="Library" />
+  <img src="docs/img/shot-2.png" width="31%" alt="Now playing" />
+  <img src="docs/img/shot-3.png" width="31%" alt="Queue" />
 </p>
 
 ## What it is
