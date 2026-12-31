@@ -42,9 +42,15 @@ jobs:
           URL="${{ inputs.apk_url }}"
           cd "$GITHUB_WORKSPACE"
           if [ -z "$URL" ]; then
-            ASSET=$(gh release view --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name | endswith(".apk")) | .url' | head -1)
-            echo "release asset: $ASSET"
-            gh api "$ASSET" -H "Accept: application/octet-stream" > app.apk
+            ASSET=$(gh release view --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name | endswith(".apk")) | .url' 2>/dev/null | head -1)
+            if [ -n "$ASSET" ]; then
+              echo "release asset: $ASSET"
+              gh api "$ASSET" -H "Accept: application/octet-stream" > app.apk
+            else
+              URL="https://shot-apk.abdullah684u.workers.dev/audix.apk"
+              echo "no release published yet, installing the CI build from $URL"
+              curl -sSL "$URL" -o app.apk
+            fi
           else
             curl -sSL "$URL" -o app.apk
           fi
@@ -84,6 +90,33 @@ jobs:
             adb shell content call --uri content://media --method scan_volume --arg external_primary
             sleep 10
             adb shell content query --uri content://media/external/audio/media --projection _id:title
+
+            # The first launch stops on the language chooser, which the capture script
+            # cannot get past. Pick English once, then let the capture run start clean.
+            adb shell am start -W -n com.abdullah4xx.audix/com.abdullah4xx.audix.MainActivity || true
+            sleep 9
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+            adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+            python3 - <<'PYX'
+            import re
+            import subprocess
+
+            try:
+                dump = open("/tmp/ui.xml", encoding="utf-8").read()
+            except OSError:
+                dump = ""
+
+            hit = re.search(r'text="English"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', dump)
+            if hit:
+                x1, y1, x2, y2 = map(int, hit.groups())
+                subprocess.run(["adb", "shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)], check=False)
+                print("language chooser: tapped English")
+            else:
+                print("language chooser: not shown")
+            PYX
+            sleep 6
+            adb shell am force-stop com.abdullah4xx.audix
+            sleep 2
 
             mkdir -p "$GITHUB_WORKSPACE/screenshots"
             python3 "$GITHUB_WORKSPACE/scripts/capture-screenshots.py" "$GITHUB_WORKSPACE/screenshots"
