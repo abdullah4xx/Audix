@@ -21,9 +21,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/shot-1.png" width="31%" alt="المكتبة" />
-  <img src="docs/img/shot-2.png" width="31%" alt="قيد التشغيل" />
-  <img src="docs/img/shot-3.png" width="31%" alt="قائمة الانتظار" />
+  <img src="docs/img/shot-1.png" width="23%" alt="المكتبة" />
+  <img src="docs/img/shot-2.png" width="23%" alt="قيد التشغيل" />
+  <img src="docs/img/shot-3.png" width="23%" alt="قائمة الانتظار" />
+  <img src="docs/img/shot-4.png" width="23%" alt="الإعدادات" />
 </p>
 
 **مشغّل موسيقى محلي وأنيق لأندرويد: مكتبتك على جهازك، ذكاء متكامل لأجهزة البلوتوث، حماية التلاوات القرآنية، وأربعة أنماط تصميم متكاملة.**
