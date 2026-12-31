@@ -6,22 +6,26 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,12 +37,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,16 +52,22 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.abdullah4xx.audix.R
 import com.abdullah4xx.audix.ui.theme.AppVisualStyle
+import com.abdullah4xx.audix.ui.theme.AuxioIcon
+import com.abdullah4xx.audix.ui.theme.AuxioThemedIcon
+import com.abdullah4xx.audix.ui.theme.LiquidGlassPreset
 import com.abdullah4xx.audix.ui.theme.LocalAppReduceMotion
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.abdullah4xx.audix.ui.theme.LocalLiquidDarkProgress
+import com.abdullah4xx.audix.ui.theme.LocalM3AccentKey
+import com.abdullah4xx.audix.ui.theme.LocalOverlayLiquidState
+import com.abdullah4xx.audix.ui.theme.M3AccentPalettes
+import com.abdullah4xx.audix.ui.theme.adaptiveSurface
+import com.abdullah4xx.audix.ui.theme.liquidGlass
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 internal fun AppVisualStyle.labelResId(): Int =
@@ -63,12 +75,11 @@ internal fun AppVisualStyle.labelResId(): Int =
         AppVisualStyle.MATERIAL3 -> R.string.set_style_m3
         AppVisualStyle.INKLET -> R.string.set_style_inklet
         AppVisualStyle.LIQUID_GLASS -> R.string.set_style_liquid
-        AppVisualStyle.BLUR_THEME -> R.string.set_style_blur
     }
 
 /**
- * Distinct miniature visual representation for each of the 4 app themes.
- * Used both as the 4th (active) Palette anchor button and the 3 fanned circular orbs.
+ * Distinct miniature visual representation for each of the 3 app themes.
+ * Used both as the active Palette anchor button and the 2 fanned circular orbs.
  */
 @Composable
 fun ThemeOrbAvatar(
@@ -94,6 +105,9 @@ fun ThemeOrbAvatar(
             label = "orb_phase_${orbStyle.name}",
         )
     val accentRing = MaterialTheme.colorScheme.primary
+    val m3AccentKey = LocalM3AccentKey.current
+    val m3Seed = remember(m3AccentKey) { M3AccentPalettes.resolveSeedColor(m3AccentKey) }
+    val m3Scheme = remember(m3Seed, isDark) { m3Seed?.let { M3AccentPalettes.buildColorScheme(it, isDark) } }
     val onBg = MaterialTheme.colorScheme.onBackground
 
     Box(
@@ -131,28 +145,56 @@ fun ThemeOrbAvatar(
 
             when (orbStyle) {
                 AppVisualStyle.MATERIAL3 -> {
-                    val outerBg = if (isDark) Color(0xFF1F2233) else Color(0xFFECEBFF)
-                    val clover = if (isDark) Color(0xFF8FA4FF) else Color(0xFF5365D6)
-                    val dot = if (isDark) Color(0xFF15192B) else Color(0xFFFFFFFF)
+                    val outerBg = m3Scheme?.primaryContainer ?: if (isDark) Color(0xFF1D2438) else Color(0xFFE6ECFF)
+                    val toneStrong = m3Scheme?.primary ?: if (isDark) Color(0xFF8AA4FF) else Color(0xFF3E5CE6)
+                    val toneMid = m3Scheme?.secondary ?: if (isDark) Color(0xFFBBC6F5) else Color(0xFF6B7FD7)
+                    val toneSoft = m3Scheme?.tertiary ?: if (isDark) Color(0xFFE6B8D6) else Color(0xFFB56B9A)
+                    val ringTint = toneStrong.copy(alpha = if (isDark) 0.36f else 0.24f)
+
+                    // Crisp circular tonal disc matching Material You palette geometry
                     drawCircle(color = outerBg, radius = r, center = Offset(cx, cy))
-                    // Scalloped 8-lobe M3 Expressive clover shape
-                    val lobes = 8
-                    val path = Path()
-                    val steps = 48
-                    val rot = if (isCurrent && !reduceMotion) phase * 0.2f else 0f
-                    for (i in 0..steps) {
-                        val a = (i.toFloat() / steps) * 2f * PI.toFloat() + rot
-                        val lr = r * (0.64f + 0.14f * cos(lobes * a))
-                        val px = cx + cos(a) * lr
-                        val py = cy + sin(a) * lr
-                        if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-                    }
-                    path.close()
-                    drawPath(path = path, color = clover)
-                    // Minimal 3-dot tonal chord
-                    drawCircle(color = dot.copy(alpha = 0.95f), radius = r * 0.13f, center = Offset(cx - r * 0.22f, cy + r * 0.05f))
-                    drawCircle(color = dot.copy(alpha = 0.85f), radius = r * 0.17f, center = Offset(cx + r * 0.06f, cy - r * 0.14f))
-                    drawCircle(color = dot.copy(alpha = 0.72f), radius = r * 0.10f, center = Offset(cx + r * 0.24f, cy + r * 0.17f))
+                    drawCircle(
+                        color = ringTint,
+                        radius = r - 0.6.dp.toPx() * strokeScale,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 1.dp.toPx() * strokeScale),
+                    )
+
+                    // Balanced 2×2 Material You geometric tiles (rounded square + circle + circle + pill)
+                    val cell = r * 0.42f
+                    val gap = r * 0.11f
+                    val left = cx - gap / 2f - cell
+                    val right = cx + gap / 2f
+                    val top = cy - gap / 2f - cell
+                    val bottom = cy + gap / 2f
+                    val corner = androidx.compose.ui.geometry.CornerRadius(cell * 0.34f, cell * 0.34f)
+
+                    // Top-left: primary rounded square
+                    drawRoundRect(
+                        color = toneStrong,
+                        topLeft = Offset(left, top),
+                        size = Size(cell, cell),
+                        cornerRadius = corner,
+                    )
+                    // Top-right: secondary circle
+                    drawCircle(
+                        color = toneMid.copy(alpha = 0.88f),
+                        radius = cell * 0.50f,
+                        center = Offset(right + cell / 2f, top + cell / 2f),
+                    )
+                    // Bottom-left: tertiary circle
+                    drawCircle(
+                        color = toneSoft.copy(alpha = 0.86f),
+                        radius = cell * 0.50f,
+                        center = Offset(left + cell / 2f, bottom + cell / 2f),
+                    )
+                    // Bottom-right: primary soft rounded square
+                    drawRoundRect(
+                        color = toneStrong.copy(alpha = 0.58f),
+                        topLeft = Offset(right, bottom),
+                        size = Size(cell, cell),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.46f, cell * 0.46f),
+                    )
                 }
 
                 AppVisualStyle.INKLET -> {
@@ -214,188 +256,105 @@ fun ThemeOrbAvatar(
                 }
 
                 AppVisualStyle.LIQUID_GLASS -> {
-                    // Transparent clear water bubble with Fresnel rim, curved glossy reflection & caustic bounce
-                    // Subtle crystal-clear interior glass tint (stays see-through, not opaque)
-                    val interiorFill =
-                        Brush.radialGradient(
-                            colors =
-                                if (isDark) {
-                                    listOf(
-                                        Color(0x05FFFFFF),
-                                        Color(0x14BAE6FD),
-                                        Color(0x38E0F2FE),
-                                    )
-                                } else {
-                                    listOf(
-                                        Color(0x14FFFFFF),
-                                        Color(0x2EFFFFFF),
-                                        Color(0x52BAE6FD),
-                                    )
-                                },
-                            center = Offset(cx + r * 0.12f, cy + r * 0.16f),
-                            radius = r * 1.05f,
-                        )
-                    drawCircle(brush = interiorFill, radius = r, center = Offset(cx, cy))
-
-                    // Delicate top-left glossy window specular reflection inside the water bubble
-                    drawCircle(
-                        brush =
-                            Brush.radialGradient(
-                                colors =
-                                    listOf(
-                                        Color.White.copy(alpha = if (isDark) 0.36f else 0.78f),
-                                        Color.White.copy(alpha = if (isDark) 0.08f else 0.18f),
-                                        Color.Transparent,
-                                    ),
-                                center = Offset(cx - r * 0.36f, cy - r * 0.38f),
-                                radius = r * 0.56f,
-                            ),
-                        radius = r * 0.60f,
-                        center = Offset(cx - r * 0.32f, cy - r * 0.34f),
-                    )
-
-                    // Bottom-right internal water caustic light pool (focused refracted light)
-                    drawArc(
-                        brush =
-                            Brush.sweepGradient(
-                                colors =
-                                    listOf(
-                                        Color.Transparent,
-                                        Color(0xFF7DD3FC).copy(alpha = if (isDark) 0.45f else 0.65f),
-                                        Color.White.copy(alpha = if (isDark) 0.55f else 0.85f),
-                                        Color(0xFFC4B5FD).copy(alpha = if (isDark) 0.35f else 0.48f),
-                                        Color.Transparent,
-                                    ),
-                                center = Offset(cx, cy),
-                            ),
-                        startAngle = 15f,
-                        sweepAngle = 92f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r * 0.78f, cy - r * 0.78f),
-                        size = Size(r * 1.56f, r * 1.56f),
-                        style = Stroke(width = 2.4.dp.toPx() * strokeScale, cap = StrokeCap.Round),
-                    )
-
-                    // Crisp main curved glossy highlight arc (signature water bubble reflection)
-                    drawArc(
-                        color = Color.White.copy(alpha = if (isDark) 0.86f else 0.98f),
-                        startAngle = 200f,
-                        sweepAngle = 62f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r * 0.76f, cy - r * 0.76f),
-                        size = Size(r * 1.52f, r * 1.52f),
-                        style = Stroke(width = 2.1.dp.toPx() * strokeScale, cap = StrokeCap.Round),
-                    )
-
-                    // Secondary tiny sharp specular glint dot near the upper-left curve
-                    drawCircle(
-                        color = Color.White.copy(alpha = if (isDark) 0.92f else 1.0f),
-                        radius = r * 0.085f,
-                        center = Offset(cx - r * 0.54f, cy - r * 0.04f),
-                    )
-
-                    // Thin shimmering outer water-film rim (Fresnel glass/water boundary)
-                    drawCircle(
-                        brush =
-                            Brush.sweepGradient(
-                                colors =
-                                    listOf(
-                                        Color.White.copy(alpha = if (isDark) 0.65f else 0.92f),
-                                        Color(0xFF7DD3FC).copy(alpha = if (isDark) 0.55f else 0.75f),
-                                        Color.White.copy(alpha = if (isDark) 0.35f else 0.68f),
-                                        Color(0xFFBAE6FD).copy(alpha = if (isDark) 0.55f else 0.80f),
-                                        Color.White.copy(alpha = if (isDark) 0.65f else 0.92f),
-                                    ),
-                                center = Offset(cx, cy),
-                            ),
-                        radius = r - 0.55.dp.toPx() * strokeScale,
-                        center = Offset(cx, cy),
-                        style = Stroke(width = 1.25.dp.toPx() * strokeScale),
-                    )
-                }
-
-                AppVisualStyle.BLUR_THEME -> {
-                    // Calm monochrome layered frosted-mist orb (soft diffusion, zero hard inner target ring)
-                    val monoBase =
+                    // Rich optical sapphire-to-cyan glass sphere so it reads unmistakably on both dark & light themes
+                    val depthFill =
                         Brush.linearGradient(
                             colors =
                                 if (isDark) {
                                     listOf(
-                                        Color(0xFF282828),
-                                        Color(0xFF171717),
-                                        Color(0xFF0D0D0D),
+                                        Color(0xFF0E2942),
+                                        Color(0xFF144D73),
+                                        Color(0xFF288CC2),
                                     )
                                 } else {
                                     listOf(
-                                        Color(0xFFFFFFFF),
-                                        Color(0xFFEDEDED),
-                                        Color(0xFFDADADA),
+                                        Color(0xFFD6EEFF),
+                                        Color(0xFF8FD3FA),
+                                        Color(0xFF4CAEF0),
                                     )
                                 },
                             start = Offset(cx - r, cy - r),
                             end = Offset(cx + r, cy + r),
                         )
-                    drawCircle(brush = monoBase, radius = r, center = Offset(cx, cy))
+                    drawCircle(brush = depthFill, radius = r, center = Offset(cx, cy))
 
-                    // Two soft feathered overlapping monochrome blur blooms for genuine frosted depth
-                    val mistTone = if (isDark) Color.White else Color(0xFF1C1C1C)
+                    // Soft internal refracted cyan-white core glow near the lower-right
                     drawCircle(
                         brush =
                             Brush.radialGradient(
                                 colors =
                                     listOf(
-                                        mistTone.copy(alpha = if (isDark) 0.34f else 0.24f),
-                                        mistTone.copy(alpha = if (isDark) 0.12f else 0.08f),
+                                        Color(0xFFE0F2FE).copy(alpha = if (isDark) 0.52f else 0.72f),
+                                        Color(0xFF38BDF8).copy(alpha = if (isDark) 0.24f else 0.28f),
                                         Color.Transparent,
                                     ),
-                                center = Offset(cx - r * 0.22f, cy - r * 0.16f),
-                                radius = r * 0.68f,
+                                center = Offset(cx + r * 0.26f, cy + r * 0.30f),
+                                radius = r * 0.78f,
                             ),
-                        radius = r * 0.72f,
-                        center = Offset(cx - r * 0.22f, cy - r * 0.16f),
-                    )
-                    drawCircle(
-                        brush =
-                            Brush.radialGradient(
-                                colors =
-                                    listOf(
-                                        Color.White.copy(alpha = if (isDark) 0.22f else 0.78f),
-                                        Color.White.copy(alpha = 0.0f),
-                                    ),
-                                center = Offset(cx + r * 0.20f, cy + r * 0.20f),
-                                radius = r * 0.64f,
-                            ),
-                        radius = r * 0.68f,
-                        center = Offset(cx + r * 0.20f, cy + r * 0.20f),
+                        radius = r * 0.85f,
+                        center = Offset(cx + r * 0.20f, cy + r * 0.24f),
                     )
 
-                    // Subtle frosted inner sheen arc (soft satin glass edge)
+                    // Crisp floating frosted droplet meniscus inside the glass lens
+                    val lensW = r * 1.12f
+                    val lensH = r * 0.56f
+                    drawRoundRect(
+                        brush =
+                            Brush.verticalGradient(
+                                colors =
+                                    listOf(
+                                        Color.White.copy(alpha = if (isDark) 0.44f else 0.68f),
+                                        Color.White.copy(alpha = if (isDark) 0.12f else 0.22f),
+                                    ),
+                                startY = cy - lensH / 2f,
+                                endY = cy + lensH / 2f,
+                            ),
+                        topLeft = Offset(cx - lensW / 2f, cy - lensH / 2f),
+                        size = Size(lensW, lensH),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(lensH / 2f, lensH / 2f),
+                    )
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = if (isDark) 0.52f else 0.78f),
+                        topLeft = Offset(cx - lensW / 2f, cy - lensH / 2f),
+                        size = Size(lensW, lensH),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(lensH / 2f, lensH / 2f),
+                        style = Stroke(width = 0.9.dp.toPx() * strokeScale),
+                    )
+
+                    // Crisp upper-left curved glossy highlight arc
                     drawArc(
-                        brush =
-                            Brush.sweepGradient(
-                                colors =
-                                    listOf(
-                                        Color.White.copy(alpha = if (isDark) 0.42f else 0.88f),
-                                        Color.Transparent,
-                                        mistTone.copy(alpha = if (isDark) 0.20f else 0.14f),
-                                        Color.White.copy(alpha = if (isDark) 0.42f else 0.88f),
-                                    ),
-                                center = Offset(cx, cy),
-                            ),
-                        startAngle = 0f,
-                        sweepAngle = 360f,
+                        color = Color.White.copy(alpha = if (isDark) 0.92f else 0.98f),
+                        startAngle = 202f,
+                        sweepAngle = 64f,
                         useCenter = false,
-                        topLeft = Offset(cx - r * 0.62f, cy - r * 0.62f),
-                        size = Size(r * 1.24f, r * 1.24f),
-                        style = Stroke(width = 1.0.dp.toPx() * strokeScale),
+                        topLeft = Offset(cx - r * 0.76f, cy - r * 0.76f),
+                        size = Size(r * 1.52f, r * 1.52f),
+                        style = Stroke(width = 1.9.dp.toPx() * strokeScale, cap = StrokeCap.Round),
                     )
 
-                    // Clean outer monochrome rim
+                    // Small specular glint dot
                     drawCircle(
-                        color = (if (isDark) Color.White else Color(0xFF141414)).copy(alpha = if (isDark) 0.34f else 0.22f),
-                        radius = r - 0.5.dp.toPx() * strokeScale,
+                        color = Color.White.copy(alpha = 0.95f),
+                        radius = r * 0.085f,
+                        center = Offset(cx - r * 0.50f, cy - r * 0.04f),
+                    )
+
+                    // Sharp diagonal Fresnel outer glass rim
+                    drawCircle(
+                        brush =
+                            Brush.linearGradient(
+                                colors =
+                                    listOf(
+                                        Color.White.copy(alpha = if (isDark) 0.85f else 0.96f),
+                                        Color(0xFF7DD3FC).copy(alpha = if (isDark) 0.55f else 0.78f),
+                                        Color.White.copy(alpha = if (isDark) 0.48f else 0.72f),
+                                    ),
+                                start = Offset(cx - r, cy - r),
+                                end = Offset(cx + r, cy + r),
+                            ),
+                        radius = r - 0.6.dp.toPx() * strokeScale,
                         center = Offset(cx, cy),
-                        style = Stroke(width = 1.1.dp.toPx() * strokeScale),
+                        style = Stroke(width = 1.3.dp.toPx() * strokeScale),
                     )
                 }
             }
@@ -404,285 +363,233 @@ fun ThemeOrbAvatar(
 }
 
 /**
- * Sleek continuous curved capsule rail cradling the active theme orb (90°, r=136.dp)
- * and the 3 orbiting theme orbs (116° / 142° / 168°).
+ * Clean, minimal, straight 56.dp capsule theme switcher matching the exact geometry,
+ * corner radius, and right-edge alignment of the main corner FAB.
+ *
+ * The Tune button sits on the rightmost slot directly above the Settings Gear and FAB
+ * centerline (in both LTR and RTL), while the 3 theme orbs sit symmetrically to its left.
  */
 @Composable
-internal fun ThemeArcGuideTrack(
+internal fun ThemeDockSwitcherBar(
     visible: Boolean,
-    style: AppVisualStyle,
+    activeStyle: AppVisualStyle,
+    isDark: Boolean,
     reduceMotion: Boolean,
-    pulseKey: Int,
-    arcRadius: Dp = 136.dp,
+    onSelectStyle: (AppVisualStyle) -> Unit,
+    onOpenAppearance: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val reveal = remember { Animatable(0f) }
-    val switchBurst = remember { Animatable(1f) }
     LaunchedEffect(visible) {
         if (reduceMotion) {
             reveal.snapTo(if (visible) 1f else 0f)
         } else if (visible) {
-            reveal.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 310f))
+            reveal.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+            )
         } else {
-            reveal.animateTo(0f, tween(150, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)))
-        }
-    }
-    LaunchedEffect(pulseKey) {
-        if (pulseKey > 0 && !reduceMotion) {
-            switchBurst.snapTo(0f)
-            switchBurst.animateTo(1f, tween(480, easing = FastOutSlowInEasing))
+            reveal.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 140, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)),
+            )
         }
     }
     if (!visible && reveal.value <= 0.01f) return
 
-    val surfaceFill = MaterialTheme.colorScheme.surfaceContainerHigh
-    val lineColor = MaterialTheme.colorScheme.outline
-    val accent = MaterialTheme.colorScheme.primary
-    val isInk = style == AppVisualStyle.INKLET
-
-    Canvas(modifier = modifier.size(340.dp)) {
-        // Anchor matches bottom-right corner of the 68.dp FAB container inside this 340.dp overlay
-        val anchorOffsetPx = 34.dp.toPx()
-        val cx = size.width - anchorOffsetPx
-        val cy = size.height - anchorOffsetPx
-        val arcR = arcRadius.toPx()
-        val p = reveal.value.coerceIn(0f, 1f)
-        val railWidth = 62.dp.toPx()
-        val sweep = -78f * p
-
-        // Soft outer shadow ring behind the curved capsule rail
-        drawArc(
-            color = Color.Black.copy(alpha = (if (isInk) 0.06f else 0.28f) * p),
-            startAngle = 270f,
-            sweepAngle = sweep,
-            useCenter = false,
-            topLeft = Offset(cx - arcR, cy - arcR + 4.dp.toPx()),
-            size = Size(arcR * 2f, arcR * 2f),
-            style = Stroke(width = railWidth + 4.dp.toPx(), cap = StrokeCap.Round),
-        )
-        // Outer luminous rim border
-        drawArc(
-            color = (if (isInk) lineColor else accent).copy(alpha = (if (isInk) 0.36f else 0.24f) * p),
-            startAngle = 270f,
-            sweepAngle = sweep,
-            useCenter = false,
-            topLeft = Offset(cx - arcR, cy - arcR),
-            size = Size(arcR * 2f, arcR * 2f),
-            style = Stroke(width = railWidth + 2.4.dp.toPx(), cap = StrokeCap.Round),
-        )
-        // Continuous frosted/tonal capsule body cradling all 4 theme orbs uniformly
-        drawArc(
-            color = surfaceFill.copy(alpha = (if (isInk) 0.96f else 0.90f) * p),
-            startAngle = 270f,
-            sweepAngle = sweep,
-            useCenter = false,
-            topLeft = Offset(cx - arcR, cy - arcR),
-            size = Size(arcR * 2f, arcR * 2f),
-            style = Stroke(width = railWidth, cap = StrokeCap.Round),
-        )
-
-        // Subtle expanding ripple burst at the 4th (Palette) button position whenever theme switches
-        val burst = switchBurst.value
-        if (burst < 0.99f) {
-            val paletteCenter = Offset(cx, cy - arcR)
-            val waveR = 23.dp.toPx() + burst * 34.dp.toPx()
-            drawCircle(
-                color = (if (isInk) lineColor else accent).copy(alpha = (1f - burst) * 0.65f),
-                radius = waveR,
-                center = paletteCenter,
-                style = Stroke(width = (2.2.dp * (1f - burst * 0.55f)).toPx()),
-            )
-            if (isInk) {
-                for (i in 0 until 6) {
-                    val a = Math.toRadians((i * 60.0) + 15.0)
-                    val d1 = 24.dp.toPx() + burst * 18.dp.toPx()
-                    val d2 = d1 + 6.dp.toPx() * (1f - burst * 0.5f)
-                    drawLine(
-                        color = lineColor.copy(alpha = (1f - burst) * 0.7f),
-                        start = Offset(paletteCenter.x + cos(a).toFloat() * d1, paletteCenter.y + sin(a).toFloat() * d1),
-                        end = Offset(paletteCenter.x + cos(a).toFloat() * d2, paletteCenter.y + sin(a).toFloat() * d2),
-                        strokeWidth = 1.6.dp.toPx(),
-                        cap = StrokeCap.Round,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Clean compact floating capsule showing the currently active theme name directly above
- * the arc apex; tapping it opens full Appearance settings.
- */
-@Composable
-internal fun ThemeArcActiveLabelPill(
-    visible: Boolean,
-    style: AppVisualStyle,
-    reduceMotion: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val alpha = remember { Animatable(0f) }
-    val slideY = remember { Animatable(12f) }
-    LaunchedEffect(visible) {
-        if (reduceMotion) {
-            alpha.snapTo(if (visible) 1f else 0f)
-            slideY.snapTo(0f)
-        } else if (visible) {
-            launch { alpha.animateTo(1f, tween(180, easing = FastOutSlowInEasing)) }
-            launch { slideY.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = 360f)) }
-        } else {
-            launch { alpha.animateTo(0f, tween(110, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f))) }
-            launch { slideY.animateTo(10f, tween(110, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f))) }
-        }
-    }
-    if (!visible && alpha.value <= 0.01f) return
-
-    androidx.compose.material3.Surface(
-        onClick = onClick,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 4.dp,
-        shadowElevation = 6.dp,
-        border =
-            androidx.compose.foundation.BorderStroke(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-            ),
-        modifier =
-            modifier
-                .graphicsLayer {
-                    this.alpha = alpha.value.coerceIn(0f, 1f)
-                    translationY = slideY.value
-                }
-                .testTag("dock_theme_active_pill"),
-    ) {
-        androidx.compose.foundation.layout.Row(
-            modifier =
-                androidx.compose.ui.Modifier.padding(
-                    horizontal = 14.dp,
-                    vertical = 8.dp,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-        ) {
-            com.abdullah4xx.audix.ui.theme.AuxioThemedIcon(
-                icon = com.abdullah4xx.audix.ui.theme.AuxioIcon.Tune,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(15.dp),
-            )
-            androidx.compose.material3.Text(
-                text = stringResource(style.labelResId()),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-/**
- * Circular orbital button representing one of the 3 non-active themes.
- * Animates along the exact concentric arc from the Palette button (90°, r=136.dp)
- * out to its target angle (116° / 142° / 168°).
- */
-@Composable
-internal fun ThemeOrbArcNode(
-    orbStyle: AppVisualStyle,
-    targetAngleDeg: Float,
-    arcRadius: Dp,
-    delayMs: Int,
-    visible: Boolean,
-    isDark: Boolean,
-    reduceMotion: Boolean,
-    onSelect: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+    val p = reveal.value.coerceIn(0f, 1f)
+    val overlayLiquidState = LocalOverlayLiquidState.current
+    val liquidDark = LocalLiquidDarkProgress.current.coerceIn(0f, 1f)
+    val outlineColor = MaterialTheme.colorScheme.outlineVariant
+    val inkOutline = MaterialTheme.colorScheme.outline
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val surfaceContainerHigh = MaterialTheme.colorScheme.surfaceContainerHigh
     val density = LocalDensity.current
-    val orbit = remember { Animatable(0f) }
-    val alpha = remember { Animatable(0f) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale = if (pressed && !reduceMotion) 0.88f else 1f
+    val slidePx = with(density) { 10.dp.toPx() }
+    val themes = remember {
+        listOf(
+            AppVisualStyle.MATERIAL3,
+            AppVisualStyle.LIQUID_GLASS,
+            AppVisualStyle.INKLET,
+        )
+    }
 
-    LaunchedEffect(visible) {
-        if (reduceMotion) {
-            orbit.snapTo(if (visible) 1f else 0f)
-            alpha.snapTo(if (visible) 1f else 0f)
-            return@LaunchedEffect
+    val motionModifier =
+        modifier.graphicsLayer {
+            alpha = p
+            scaleX = 0.90f + 0.10f * p
+            scaleY = 0.90f + 0.10f * p
+            translationY = (1f - p) * slidePx
+            transformOrigin = TransformOrigin(1f, 0.5f)
         }
-        if (visible) {
-            delay(delayMs.toLong())
-            launch {
-                alpha.animateTo(1f, tween(durationMillis = 150, easing = FastOutSlowInEasing))
+
+    val barContent: @Composable () -> Unit = {
+        // Keep LTR inside the capsule so the Tune button always stays aligned vertically above
+        // the right-anchored Settings gear and FAB centerline in both English and Arabic.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                themes.forEach { orbStyle ->
+                    val isSelected = orbStyle == activeStyle
+                    val label = stringResource(orbStyle.labelResId())
+                    val itemScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1f else 0.88f,
+                        animationSpec =
+                            if (reduceMotion) tween(1)
+                            else spring(dampingRatio = 0.72f, stiffness = 420f),
+                        label = "theme_bar_scale_${orbStyle.name}",
+                    )
+                    val highlightAlpha by animateFloatAsState(
+                        targetValue = if (isSelected) 1f else 0f,
+                        animationSpec = if (reduceMotion) tween(1) else tween(180, easing = FastOutSlowInEasing),
+                        label = "theme_bar_hl_${orbStyle.name}",
+                    )
+                    val highlightColor =
+                        when (activeStyle) {
+                            AppVisualStyle.MATERIAL3 -> primaryContainer.copy(alpha = 0.95f * highlightAlpha)
+                            AppVisualStyle.LIQUID_GLASS -> primaryColor.copy(alpha = 0.18f * highlightAlpha)
+                            AppVisualStyle.INKLET -> primaryColor.copy(alpha = 0.16f * highlightAlpha)
+                        }
+
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClick = { onSelectStyle(orbStyle) },
+                                )
+                                .semantics {
+                                    contentDescription = label
+                                    selected = isSelected
+                                }
+                                .testTag("dock_theme_${orbStyle.name.lowercase()}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(highlightColor),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            ThemeOrbAvatar(
+                                orbStyle = orbStyle,
+                                isDark = isDark,
+                                isCurrent = isSelected,
+                                showSettingsHint = false,
+                                sizeDp = 30.dp,
+                                modifier =
+                                    Modifier.graphicsLayer {
+                                        scaleX = itemScale
+                                        scaleY = itemScale
+                                        alpha = if (isSelected) 1f else 0.80f
+                                    },
+                            )
+                        }
+                    }
+                }
+
+                // Subtle vertical hairline separating the 3 theme orbs from the Appearance shortcut
+                Box(
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 3.dp)
+                            .size(width = 1.dp, height = 22.dp)
+                            .background(outlineColor.copy(alpha = 0.45f)),
+                )
+
+                // Appearance settings shortcut aligned directly above the Settings gear & FAB
+                val appearanceLabel = stringResource(R.string.set_ui)
+                Box(
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                role = Role.Button,
+                                onClick = onOpenAppearance,
+                            )
+                            .semantics {
+                                contentDescription = appearanceLabel
+                            }
+                            .testTag("dock_theme_active_pill"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AuxioThemedIcon(
+                        icon = AuxioIcon.Tune,
+                        contentDescription = null,
+                        tint = onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
-            orbit.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.54f, stiffness = 340f),
-            )
-        } else {
-            launch {
-                alpha.animateTo(0f, tween(durationMillis = 110, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)))
-            }
-            orbit.animateTo(
-                targetValue = 0f,
-                animationSpec = tween(durationMillis = 160, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)),
-            )
         }
     }
 
-    if (!visible && alpha.value <= 0.01f && orbit.value <= 0.01f) return
+    when (activeStyle) {
+        AppVisualStyle.LIQUID_GLASS -> {
+            val glassTint =
+                lerp(
+                    Color(0x28F7FAFC),
+                    Color(0x36141822),
+                    liquidDark,
+                )
+            Box(
+                modifier =
+                    motionModifier.liquidGlass(
+                        shape = CircleShape,
+                        preset = LiquidGlassPreset.BAR,
+                        tintOverride = glassTint,
+                        stateOverride = overlayLiquidState,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                barContent()
+            }
+        }
 
-    val p = orbit.value
-    val radiusPx = with(density) { arcRadius.toPx() }
-    val currentAngleDeg = 90f + (targetAngleDeg - 90f) * p
-    val rad = currentAngleDeg * PI / 180.0
-    val dxPx = (cos(rad) * radiusPx).toFloat()
-    val dyPx = (-sin(rad) * radiusPx).toFloat()
+        AppVisualStyle.INKLET -> {
+            Box(
+                modifier =
+                    motionModifier
+                        .adaptiveSurface(
+                            containerColor = surfaceColor,
+                            ink = inkOutline,
+                            cornerRadius = 28.dp,
+                            seed = 8301,
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                barContent()
+            }
+        }
 
-    val overshoot = (p - 1f).coerceIn(-0.28f, 0.28f)
-    val baseScale = p.coerceIn(0f, 1.06f) * pressScale
-    val label = stringResource(orbStyle.labelResId())
-
-    Box(
-        modifier =
-            modifier
-                .size(68.dp)
-                .absoluteOffset { IntOffset(x = dxPx.roundToInt(), y = dyPx.roundToInt()) }
-                .graphicsLayer {
-                    this.alpha = alpha.value.coerceIn(0f, 1f)
-                    scaleX = baseScale * (1f + overshoot * 0.28f)
-                    scaleY = baseScale * (1f - overshoot * 0.22f)
-                    rotationZ = (1f - p.coerceIn(0f, 1f)) * 36f
-                },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onSelect,
-                    )
-                    .semantics {
-                        contentDescription = label
-                        selected = false
-                    }
-                    .testTag("dock_theme_${orbStyle.name.lowercase()}"),
-            contentAlignment = Alignment.Center,
-        ) {
-            ThemeOrbAvatar(
-                orbStyle = orbStyle,
-                isDark = isDark,
-                isCurrent = false,
-                sizeDp = 46.dp,
-            )
+        AppVisualStyle.MATERIAL3 -> {
+            Surface(
+                shape = CircleShape,
+                color = surfaceContainerHigh,
+                contentColor = onSurface,
+                tonalElevation = 3.dp,
+                shadowElevation = 6.dp,
+                border =
+                    BorderStroke(
+                        width = 1.dp,
+                        color = outlineColor.copy(alpha = 0.55f),
+                    ),
+                modifier = motionModifier,
+            ) {
+                barContent()
+            }
         }
     }
 }
+

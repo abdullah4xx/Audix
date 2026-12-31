@@ -69,6 +69,8 @@ import com.abdullah4xx.audix.ui.components.MiniPlaybackBar
 import com.abdullah4xx.audix.ui.components.OnboardingTourOverlay
 import com.abdullah4xx.audix.ui.components.TabletNavigationRail
 import com.abdullah4xx.audix.ui.components.TabletNowPlayingPane
+import com.abdullah4xx.audix.data.SharedLinkParser
+import com.abdullah4xx.audix.ui.components.ShareLinkSheet
 import com.abdullah4xx.audix.ui.components.VolumeBoostOverlay
 import com.abdullah4xx.audix.ui.screens.AudioDevicesScreen
 import com.abdullah4xx.audix.ui.screens.DetailRouteScreen
@@ -111,6 +113,7 @@ class MainActivity : ComponentActivity() {
     private var volumeKeyInterceptor: ((KeyEvent) -> Boolean)? = null
     private var openNowPlayingRequest = mutableStateOf(0)
     private var openUpdatesRequest = mutableStateOf(0)
+    private var sharedAudioUrl = mutableStateOf<String?>(null)
 
     override fun attachBaseContext(newBase: Context) {
         val savedLanguage = AppLanguageManager.getSavedLanguage(newBase)
@@ -120,12 +123,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (intent?.getBooleanExtra(com.abdullah4xx.audix.widget.AuxioMusicWidgetProvider.EXTRA_OPEN_NOW_PLAYING, false) == true) {
-            openNowPlayingRequest.value += 1
-        }
-        if (intent?.getBooleanExtra(EXTRA_OPEN_UPDATES, false) == true) {
-            openUpdatesRequest.value += 1
-        }
+        handleIncomingIntent(intent)
         Updater.adoptDownloaded(applicationContext)
         AppBackground.load(applicationContext)
         Updater.maybeCheck(applicationContext)
@@ -134,6 +132,8 @@ class MainActivity : ComponentActivity() {
             AuxioInkApp(
                 openNowPlayingSignal = openNowPlayingRequest.value,
                 openUpdatesSignal = openUpdatesRequest.value,
+                sharedAudioUrl = sharedAudioUrl.value,
+                onDismissSharedAudioUrl = { sharedAudioUrl.value = null },
                 onResolvedIconStateChanged = { style, isDark ->
                     desiredVisualStyle = style
                     desiredDarkIcon = isDark
@@ -146,11 +146,29 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
         if (intent.getBooleanExtra(com.abdullah4xx.audix.widget.AuxioMusicWidgetProvider.EXTRA_OPEN_NOW_PLAYING, false)) {
             openNowPlayingRequest.value += 1
         }
         if (intent.getBooleanExtra(EXTRA_OPEN_UPDATES, false)) {
             openUpdatesRequest.value += 1
+        }
+        if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
+            val extracted = SharedLinkParser.extractFirstSafeUrl(sharedText)
+            if (extracted != null) {
+                sharedAudioUrl.value = extracted
+            } else {
+                android.widget.Toast.makeText(
+                    applicationContext,
+                    getString(R.string.share_link_invalid),
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
         }
     }
 
@@ -177,6 +195,8 @@ class MainActivity : ComponentActivity() {
 private fun AuxioInkApp(
     openNowPlayingSignal: Int,
     openUpdatesSignal: Int = 0,
+    sharedAudioUrl: String? = null,
+    onDismissSharedAudioUrl: () -> Unit = {},
     onResolvedIconStateChanged: (AppVisualStyle, Boolean) -> Unit,
     onRegisterVolumeKeyHandler: (((KeyEvent) -> Boolean)?) -> Unit,
     viewModel: AuxioViewModel = viewModel(),
@@ -229,9 +249,28 @@ private fun AuxioInkApp(
     }
 
     var touching by remember { mutableStateOf(false) }
-    var showIntro by rememberSaveable { mutableStateOf(openNowPlayingSignal == 0) }
+    var showIntro by rememberSaveable { mutableStateOf(openNowPlayingSignal == 0 && sharedAudioUrl == null) }
     var dockMenuExpanded by remember { mutableStateOf(false) }
     var pendingWidgetOpen by remember { mutableStateOf(openNowPlayingSignal > 0) }
+
+    LaunchedEffect(sharedAudioUrl) {
+        if (sharedAudioUrl != null) {
+            showIntro = false
+            dockMenuExpanded = false
+        }
+    }
+
+    val downloadCompletedSeq by com.abdullah4xx.audix.data.AudioDownloadManager.completedSeq.collectAsStateWithLifecycle()
+    val pendingShareUrl by viewModel.pendingShareUrl.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        com.abdullah4xx.audix.data.AudioDownloadManager.ensureLoaded(context)
+        com.abdullah4xx.audix.data.YtDlpAutoUpdateWorker.schedule(context)
+    }
+    LaunchedEffect(downloadCompletedSeq) {
+        if (downloadCompletedSeq > 0) {
+            viewModel.scanLibrary()
+        }
+    }
 
     LaunchedEffect(openNowPlayingSignal) {
         if (openNowPlayingSignal > 0) {
@@ -303,13 +342,7 @@ private fun AuxioInkApp(
     }
 
     if (!settingsLoaded) {
-        val bootBg =
-            when (settings.visualStyle) {
-                AppVisualStyle.INKLET -> if (resolvedDark) Color(0xFF151311) else Color(0xFFFAF7F2)
-                AppVisualStyle.MATERIAL3 -> if (resolvedDark) Color(0xFF0E1414) else Color(0xFFF6F9F8)
-                AppVisualStyle.LIQUID_GLASS -> if (resolvedDark) Color(0xFF090C11) else Color(0xFFEEF3F8)
-                AppVisualStyle.BLUR_THEME -> if (resolvedDark) Color(0xFF0B0B0B) else Color(0xFFFFFFFF)
-            }
+        val bootBg = if (resolvedDark) Color(0xFF08090C) else Color(0xFFF6F7FA)
         Box(modifier = Modifier.fillMaxSize().background(bootBg))
         return
     }
@@ -328,16 +361,18 @@ private fun AuxioInkApp(
         customWallpaperDim = settings.customWallpaperDim,
         customWallpaperEnabled = settings.customWallpaperEnabled,
         customWallpaperAllThemes = settings.customWallpaperAllThemes,
+        m3AccentKey = settings.m3AccentKey,
         holdBoil = { touching },
     ) {
         val liquidState = LocalLiquidState.current
         val overlayLiquidState = LocalOverlayLiquidState.current
-        val blurHazeState = LocalBlurHazeState.current
-        val overlayBlurHazeState = LocalOverlayBlurHazeState.current
-        val blurAmbientState = LocalBlurAmbientState.current
         val isLiquidStyle = settings.visualStyle == AppVisualStyle.LIQUID_GLASS
-        val isBlurStyle = settings.visualStyle == AppVisualStyle.BLUR_THEME
+        val isBlurStyle = false
         val causticPhase = rememberLiquidSurfacePhase(active = isLiquidStyle, periodMillis = 7200)
+        val hasManagedWallpaper =
+            settings.customWallpaperEnabled &&
+                com.abdullah4xx.audix.data.CustomWallpaperStore.resolveModel(settings.customWallpaperPath) != null
+        val showLegacyAppBackground = !hasManagedWallpaper && AppBackground.uri != null
         Box(
             modifier =
                 Modifier
@@ -360,7 +395,7 @@ private fun AuxioInkApp(
                 label = "backdrop_style_crossfade",
                 modifier = Modifier.fillMaxSize(),
             ) { activeStyle ->
-                if (AppBackground.uri != null) {
+                if (showLegacyAppBackground) {
                     // A photo the user picked is the backdrop itself, tagged as the haze and liquid
                     // source, so the blur and glass surfaces refract the photo instead of covering it.
                     AppBackgroundLayer(
@@ -370,8 +405,6 @@ private fun AuxioInkApp(
                                 .fillMaxSize()
                                 .then(
                                     when {
-                                        activeStyle == AppVisualStyle.BLUR_THEME && blurHazeState != null ->
-                                            Modifier.hazeSource(blurHazeState)
                                         activeStyle == AppVisualStyle.LIQUID_GLASS && liquidState != null ->
                                             Modifier.layerBackdrop(liquidState)
                                         else -> Modifier
@@ -380,17 +413,6 @@ private fun AuxioInkApp(
                     )
                 } else {
                 when (activeStyle) {
-                    AppVisualStyle.BLUR_THEME -> {
-                        if (blurHazeState != null) {
-                            BlurAmbientBackdrop(
-                                ambientState = blurAmbientState,
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .hazeSource(blurHazeState),
-                            )
-                        }
-                    }
                     AppVisualStyle.LIQUID_GLASS -> {
                         if (liquidState != null) {
                             LiquidGlassBackdropCanvas(
@@ -428,20 +450,12 @@ private fun AuxioInkApp(
                             .fillMaxSize()
                             .then(
                                 when {
-                                    isBlurStyle && overlayBlurHazeState != null ->
-                                        Modifier.hazeSource(overlayBlurHazeState)
                                     isLiquidStyle && overlayLiquidState != null ->
                                         Modifier.layerBackdrop(overlayLiquidState)
                                     else -> Modifier
                                 },
                             ),
                 ) {
-                if (isBlurStyle) {
-                    BlurAmbientBackdrop(
-                        ambientState = blurAmbientState,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
                 Row(modifier = Modifier.fillMaxSize()) {
                     if (isExpandedTablet) {
                         TabletNavigationRail(
@@ -673,10 +687,6 @@ private fun AuxioInkApp(
                 enter =
                     when {
                         settings.reduceMotion -> fadeIn(tween(1))
-                        isBlurStyle ->
-                            slideInVertically(AuxioMotion.screenSlideSpring(AppVisualStyle.BLUR_THEME)) { (it * 0.38f).toInt() } +
-                                scaleIn(AuxioMotion.precisionSpring(), initialScale = 0.94f) +
-                                fadeIn(AuxioMotion.enterTween(300))
                         isLiquidStyle ->
                             slideInVertically(AuxioMotion.screenSlideSpring(AppVisualStyle.LIQUID_GLASS)) { (it * 0.45f).toInt() } +
                                 scaleIn(AuxioMotion.smoothSpring(), initialScale = 0.92f) +
@@ -775,6 +785,19 @@ private fun AuxioInkApp(
                 sleepTimerRemainingSec = sleepTimerRemainingSec,
                 viewModel = viewModel,
             )
+
+            // Share-to-Audix audio-only format & quality picker sheet (intent share or pasted link)
+            val activeShareUrl = sharedAudioUrl ?: pendingShareUrl
+            if (activeShareUrl != null) {
+                ShareLinkSheet(
+                    sharedUrl = activeShareUrl,
+                    onDownloadComplete = { viewModel.scanLibrary() },
+                    onDismiss = {
+                        if (sharedAudioUrl != null) onDismissSharedAudioUrl()
+                        viewModel.dismissShareLink()
+                    },
+                )
+            }
 
             // Animated per-theme launch intro locked to the saved style & light/dark mode
             if (showIntro && settingsLoaded) {

@@ -97,6 +97,7 @@ fun CustomWallpaperBackdrop(
                 remember(wallpaperModel, context) {
                     ImageRequest.Builder(context)
                         .data(wallpaperModel)
+                        .allowHardware(false)
                         .crossfade(true)
                         .build()
                 },

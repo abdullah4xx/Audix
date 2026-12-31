@@ -154,6 +154,7 @@ enum class SettingsCategory {
     PERSONALIZE,
     AUDIO,
     MUSIC,
+    DOWNLOADS,
     ABOUT,
 }
 
@@ -225,6 +226,9 @@ class AuxioViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _activeSheet = MutableStateFlow<ActiveSheet?>(null)
     val activeSheet: StateFlow<ActiveSheet?> = _activeSheet.asStateFlow()
+
+    private val _pendingShareUrl = MutableStateFlow<String?>(null)
+    val pendingShareUrl: StateFlow<String?> = _pendingShareUrl.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -765,9 +769,24 @@ class AuxioViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---- Synced Lyrics ----
 
-    fun loadLyricsForSong(song: Song) {
+    private val _isSearchingLyrics = MutableStateFlow(false)
+    val isSearchingLyrics: StateFlow<Boolean> = _isSearchingLyrics.asStateFlow()
+
+    fun loadLyricsForSong(
+        song: Song,
+        forceRefreshOnline: Boolean = false,
+    ) {
         viewModelScope.launch {
-            _currentLyrics.value = lyricsRepository.loadLyricsForSong(song)
+            _isSearchingLyrics.value = true
+            try {
+                _currentLyrics.value =
+                    lyricsRepository.loadLyricsForSong(
+                        song = song,
+                        forceRefreshOnline = forceRefreshOnline,
+                    )
+            } finally {
+                _isSearchingLyrics.value = false
+            }
         }
     }
 
@@ -1213,6 +1232,61 @@ class AuxioViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openShareLink(url: String) {
+        if (com.abdullah4xx.audix.data.SharedLinkParser.isSafeExternalUrl(url)) {
+            _pendingShareUrl.value = url
+        }
+    }
+
+    fun dismissShareLink() {
+        _pendingShareUrl.value = null
+    }
+
+    fun buildBackupData(): com.abdullah4xx.audix.data.AudixBackupData =
+        com.abdullah4xx.audix.data.AudixBackupData(
+            settings = settings.value,
+            playlists =
+                playlists.value.map { pl ->
+                    com.abdullah4xx.audix.data.BackupPlaylistEntry(
+                        name = pl.name,
+                        songIds = pl.songIds,
+                    )
+                },
+            favoriteIds = favoriteIds.value,
+        )
+
+    fun restoreBackup(data: com.abdullah4xx.audix.data.AudixBackupData) {
+        viewModelScope.launch {
+            updateSettings { current ->
+                // Preserve local wallpaper file path on restore while applying all portable settings
+                data.settings.copy(
+                    customWallpaperPath = current.customWallpaperPath,
+                    onboardingCompleted = true,
+                )
+            }
+            val existingByName = playlists.value.associateBy { it.name.trim().lowercase() }
+            data.playlists.forEach { entry ->
+                val cleanName = entry.name.trim()
+                if (cleanName.isNotEmpty()) {
+                    val existing = existingByName[cleanName.lowercase()]
+                    if (existing != null) {
+                        if (entry.songIds.isNotEmpty()) {
+                            playlistRepository.addSongsToPlaylist(existing.id, entry.songIds)
+                        }
+                    } else {
+                        playlistRepository.createPlaylist(cleanName, entry.songIds)
+                    }
+                }
+            }
+            val currentFavs = favoriteIds.value
+            data.favoriteIds.forEach { songId ->
+                if (songId !in currentFavs) {
+                    playlistRepository.toggleFavorite(songId, currentlyFavorite = false)
+                }
+            }
+        }
+    }
+
     fun onSongDeleted(song: Song) {
         val queue = playbackState.value.queue
         queue.indices.reversed().forEach { idx ->
@@ -1276,6 +1350,7 @@ class AuxioViewModel(application: Application) : AndroidViewModel(application) {
             val updated = transform(prev)
             if (
                 prev.excludeNonMusic != updated.excludeNonMusic ||
+                prev.hideCallRecordings != updated.hideCallRecordings ||
                 prev.minTrackDurationSec != updated.minTrackDurationSec ||
                 prev.excludedFolderPaths != updated.excludedFolderPaths ||
                 prev.hideCollaborators != updated.hideCollaborators ||

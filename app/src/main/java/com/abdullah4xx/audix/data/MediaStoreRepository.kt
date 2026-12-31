@@ -195,13 +195,18 @@ class MediaStoreRepository(private val context: Context) {
                 val albumArtUri =
                     if (albumId > 0L) ContentUris.withAppendedId(albumArtBaseUri, albumId) else null
 
+                val rawPath = cursor.getString(dataCol) ?: ""
+                val rawTitle = cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: "Unknown"
+                val rawAlbum = cursor.getString(albumCol)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown Album"
+                if (settings.hideCallRecordings && isCallRecording(rawPath, rawTitle, rawAlbum)) continue
+
                 result.add(
                     Song(
                         id = id,
-                        title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: "Unknown",
+                        title = rawTitle,
                         artist = displayArtist,
                         artistId = cursor.getLong(artistIdCol),
-                        album = cursor.getString(albumCol)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown Album",
+                        album = rawAlbum,
                         albumId = albumId,
                         genre = genreBySongId[id] ?: "Unknown Genre",
                         durationMs = duration.coerceAtLeast(0L),
@@ -211,7 +216,7 @@ class MediaStoreRepository(private val context: Context) {
                         dateAddedSec = cursor.getLong(dateAddedCol),
                         sizeBytes = cursor.getLong(sizeCol).coerceAtLeast(0L),
                         mimeType = cursor.getString(mimeCol) ?: "audio/*",
-                        path = cursor.getString(dataCol) ?: "",
+                        path = rawPath,
                         contentUri = contentUri,
                         albumArtUri = albumArtUri,
                     ),
@@ -291,4 +296,62 @@ fun sortKey(raw: String, intelligent: Boolean): String {
         }
     }
     return lower
+}
+
+private val CALL_REC_PATH_TOKENS =
+    listOf(
+        "/call/",
+        "/calls/",
+        "/call_rec",
+        "/callrec",
+        "/call record",
+        "/callrecord",
+        "/recordings/call",
+        "/sound_recorder/call",
+        "/voicerecorder/call",
+        "/phonerecord",
+        "/phone_record",
+        "/cubecallrecorder",
+        "/cube_call",
+        "/acr_calls",
+        "/acrcalls",
+        "/acr/",
+        "/boldbeast",
+        "/skvalex",
+        "/truecaller",
+        "/callrecorder",
+        "/المكالمات",
+        "/تسجيلات المكالمات",
+        "/تسجيل مكالم",
+    )
+
+private val CALL_REC_NAME_REGEX =
+    Regex(
+        pattern =
+            "(^|[\\s_\\-.])(call[\\s_\\-]*rec(ord(ing)?)?|phone[\\s_\\-]*rec(ord)?|acr[\\s_\\-]*call|cube[\\s_\\-]*call)([\\s_\\-.]|$)|" +
+                "(تسجيل[\\s_\\-]*مكالم|تسجيلات[\\s_\\-]*المكالمات)",
+        option = RegexOption.IGNORE_CASE,
+    )
+
+internal fun isCallRecording(
+    path: String,
+    title: String,
+    album: String,
+): Boolean {
+    val normalizedPath = path.replace('\\', '/').lowercase()
+    if (normalizedPath.isNotEmpty() && CALL_REC_PATH_TOKENS.any { token -> normalizedPath.contains(token) }) {
+        return true
+    }
+    val fileName = normalizedPath.substringAfterLast('/').substringBeforeLast('.')
+    if (fileName.startsWith("call_") || fileName.startsWith("call-") || fileName.startsWith("callrec")) {
+        return true
+    }
+    val normalizedAlbum = album.trim().lowercase()
+    if (normalizedAlbum == "call" || normalizedAlbum == "calls" ||
+        normalizedAlbum.contains("call record") || normalizedAlbum.contains("call_rec") ||
+        normalizedAlbum.contains("callrec") || normalizedAlbum.contains("المكالمات")
+    ) {
+        return true
+    }
+    return CALL_REC_NAME_REGEX.containsMatchIn(title) || CALL_REC_NAME_REGEX.containsMatchIn(fileName)
 }

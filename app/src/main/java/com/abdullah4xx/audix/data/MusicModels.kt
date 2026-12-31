@@ -100,6 +100,7 @@ enum class LyricsSource {
     NONE,
     CUSTOM_FILE,
     LOCAL_SIDECAR,
+    ONLINE_AUTO,
 }
 
 @Immutable
@@ -204,6 +205,7 @@ data class AuxioSettings(
     val hideCollaborators: Boolean = false,
     val intelligentSorting: Boolean = true,
     val excludeNonMusic: Boolean = true,
+    val hideCallRecordings: Boolean = true,
     val minTrackDurationSec: Int = 15,
     val excludedFolderPaths: Set<String> = emptySet(),
     val keepShuffle: Boolean = true,
@@ -231,6 +233,7 @@ data class AuxioSettings(
     val customWallpaperDim: Float = 0.25f,
     val customWallpaperEnabled: Boolean = true,
     val customWallpaperAllThemes: Boolean = true,
+    val m3AccentKey: String = "dynamic",
 )
 
 enum class SmartPlaylistType(val key: String) {
@@ -238,6 +241,7 @@ enum class SmartPlaylistType(val key: String) {
     MOST_PLAYED("most_played"),
     RECENTLY_ADDED("recently_added"),
     FAVORITES("favorites"),
+    RECITATIONS("recitations"),
 }
 
 @Immutable

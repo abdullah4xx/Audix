@@ -28,6 +28,7 @@ internal class SmoothVolumeBoostEngine {
         val mbcPostGainDb: Float,
         val bandContoursDb: List<Float>,
         val limiterThresholdDb: Float,
+        val assistMillibels: Int,
         val fallbackMillibels: Int,
     )
 
@@ -81,9 +82,16 @@ internal class SmoothVolumeBoostEngine {
                 }.getOrElse { false }
             if (appliedDynamics) {
                 runCatching {
-                    loudnessEnhancer?.apply {
-                        setTargetGain(0)
-                        enabled = false
+                    if (boostActive && profile.assistMillibels > 0) {
+                        val enhancer =
+                            loudnessEnhancer ?: LoudnessEnhancer(audioSessionId).also { loudnessEnhancer = it }
+                        enhancer.setTargetGain(profile.assistMillibels)
+                        enhancer.enabled = true
+                    } else {
+                        loudnessEnhancer?.apply {
+                            setTargetGain(0)
+                            enabled = false
+                        }
                     }
                 }
                 runCatching { legacyEqualizer?.enabled = false }
@@ -140,7 +148,7 @@ internal class SmoothVolumeBoostEngine {
                         /* postEqBandCount = */ 0,
                         /* limiterInUse = */ true,
                     ).build()
-                DynamicsProcessing(0, audioSessionId, config).also { dynamicsProcessing = it }
+                DynamicsProcessing(100, audioSessionId, config).also { dynamicsProcessing = it }
             }
 
         dp.setInputGainAllChannelsTo(if (boostActive) profile.inputGainDb else 0f)
@@ -272,21 +280,22 @@ internal class SmoothVolumeBoostEngine {
             val t = ((boostPercent.coerceIn(100f, 400f) - 100f) / 300f).coerceIn(0f, 1f)
             return SmoothBoostProfile(
                 boostPercent = boostPercent.toInt().coerceIn(100, 400),
-                inputGainDb = 4.5f * t,
-                mbcRatio = 1.4f + 1.4f * t,
-                mbcThresholdDb = -12f - 11f * t,
-                mbcPreGainDb = 8.0f * t,
-                mbcPostGainDb = 5.5f * t,
+                inputGainDb = 12.0f * t,
+                mbcRatio = 1.3f + 0.9f * t,
+                mbcThresholdDb = -8f - 10f * t,
+                mbcPreGainDb = 6.0f * t,
+                mbcPostGainDb = 9.5f * t,
                 bandContoursDb =
                     listOf(
-                        -1.6f * t,
-                        0.7f * t,
-                        0.35f * t,
-                        1.1f * t,
-                        -1.2f * t,
+                        -0.8f * t,
+                        1.4f * t,
+                        1.2f * t,
+                        1.8f * t,
+                        -0.4f * t,
                     ),
-                limiterThresholdDb = -1.2f,
-                fallbackMillibels = (1350f * t).toInt(),
+                limiterThresholdDb = -1.0f,
+                assistMillibels = (900f * t).toInt(),
+                fallbackMillibels = (2400f * t).toInt(),
             )
         }
     }

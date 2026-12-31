@@ -77,7 +77,7 @@ internal fun AboutSettingsPage(
     ) { topPad ->
         val visualStyle = LocalAppVisualStyle.current
         val blurBottomPad =
-            if (visualStyle == AppVisualStyle.BLUR_THEME || visualStyle == AppVisualStyle.LIQUID_GLASS) 128.dp
+            if (visualStyle == AppVisualStyle.LIQUID_GLASS) 128.dp
             else AuxioSpace.lg
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

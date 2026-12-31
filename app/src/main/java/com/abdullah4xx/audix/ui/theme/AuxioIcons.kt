@@ -76,11 +76,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Four strictly independent theme-specific icon systems:
+ * Three strictly independent theme-specific icon systems:
  * - [AppVisualStyle.INKLET]: Hand-drawn Sketchy (`io.github.ali0092:sketchy`) + matching hand-inked audio glyphs.
  * - [AppVisualStyle.MATERIAL3]: Official Google Material Symbols Rounded (`io.github.hlcaptain:symbols-material-vectors-rounded`).
  * - [AppVisualStyle.LIQUID_GLASS]: Clean linear Lucide geometry (`io.github.thelacspace:lucide-compose` config).
- * - [AppVisualStyle.BLUR_THEME]: Multi-weight Phosphor Icons (`Thin`, `Light`, `Regular`, `Bold`, `Fill`, `Duotone`).
  */
 enum class AuxioIcon {
     Add,
@@ -160,14 +159,6 @@ fun AuxioThemedIcon(
         }
 
     when (style) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurPhosphorIconImpl(
-                icon = icon,
-                contentDescription = contentDescription,
-                modifier = modifier.then(mirrorModifier).then(semanticMod),
-                tint = tint,
-            )
-        }
         AppVisualStyle.INKLET -> {
             InkletSketchyIconImpl(
                 icon = icon,

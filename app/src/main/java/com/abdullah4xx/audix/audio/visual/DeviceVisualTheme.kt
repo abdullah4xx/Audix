@@ -49,7 +49,6 @@ fun rememberDeviceVisualPalette(
         val baseSurface = when (style) {
             AppVisualStyle.INKLET -> if (isDark) Color(0xFF282522) else Color(0xFFF5F1E8)
             AppVisualStyle.LIQUID_GLASS -> if (isDark) Color(0xFF252A36) else Color(0xFFF1F5FB)
-            AppVisualStyle.BLUR_THEME -> if (isDark) Color(0xFF242833) else Color(0xFFEEF2F8)
             AppVisualStyle.MATERIAL3 -> lerp(cs.surface, cs.surfaceVariant, 0.35f)
         }
 

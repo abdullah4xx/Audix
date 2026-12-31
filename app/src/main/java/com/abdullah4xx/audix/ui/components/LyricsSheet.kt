@@ -19,11 +19,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,6 +90,7 @@ internal fun LyricsModalSheet(
     val isCurrentSong = playbackState.currentSong?.id == song.id
     val positionMs = if (isCurrentSong) playbackState.positionMs else 0L
     val doc = lyricsDoc?.takeIf { it.songId == song.id }
+    val isSearching by viewModel.isSearchingLyrics.collectAsStateWithLifecycle()
     val activeIdx =
         remember(doc?.lines, positionMs, doc?.offsetMs) {
             if (doc != null && doc.hasSyncedLines) {
@@ -117,6 +121,22 @@ internal fun LyricsModalSheet(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (doc != null && doc.source != LyricsSource.NONE && doc.hasAnyLyrics) {
+                val badgeText =
+                    when (doc.source) {
+                        LyricsSource.ONLINE_AUTO -> stringResource(R.string.lbl_lyrics_auto_badge)
+                        LyricsSource.LOCAL_SIDECAR -> stringResource(R.string.lbl_lyrics_source_local)
+                        LyricsSource.CUSTOM_FILE -> stringResource(R.string.lbl_lyrics_source_custom)
+                        LyricsSource.NONE -> ""
+                    }
+                if (badgeText.isNotEmpty()) {
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
 
             // Sync offset & text size controls when lyrics exist
             if (doc != null && doc.hasAnyLyrics) {
@@ -197,7 +217,24 @@ internal fun LyricsModalSheet(
             AdaptiveDivider(seed = 4120)
 
             val scale = settings.lyricsFontScale.coerceIn(0.8f, 1.4f)
-            if (doc == null || !doc.hasAnyLyrics) {
+            if (isSearching && (doc == null || !doc.hasAnyLyrics)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = AuxioSpace.lg),
+                    verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(28.dp),
+                        strokeWidth = 2.5.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = stringResource(R.string.lbl_lyrics_searching),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else if (doc == null || !doc.hasAnyLyrics) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(vertical = AuxioSpace.md),
                     verticalArrangement = Arrangement.spacedBy(AuxioSpace.xs),
@@ -305,6 +342,15 @@ internal fun LyricsModalSheet(
                     horizontalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                 ) {
                     AdaptiveButton(
+                        onClick = { viewModel.loadLyricsForSong(song, forceRefreshOnline = true) },
+                        variant = InkletVariant.Outline,
+                        cornerRadius = AuxioRadius.md,
+                        modifier = Modifier.weight(1f).testTag("lyrics_search_online_button"),
+                        seed = 4129,
+                    ) {
+                        Text(stringResource(R.string.lbl_lyrics_retry_auto), maxLines = 1)
+                    }
+                    AdaptiveButton(
                         onClick = { lrcPicker.launch(arrayOf("*/*")) },
                         variant = InkletVariant.Solid,
                         cornerRadius = AuxioRadius.md,
@@ -313,16 +359,17 @@ internal fun LyricsModalSheet(
                     ) {
                         Text(stringResource(R.string.lbl_pick_lrc), maxLines = 1)
                     }
-                    if (doc?.source == LyricsSource.CUSTOM_FILE) {
-                        AdaptiveButton(
-                            onClick = { viewModel.clearCustomLyrics(song) },
-                            variant = InkletVariant.Outline,
-                            cornerRadius = AuxioRadius.md,
-                            modifier = Modifier.testTag("lyrics_clear_lrc_button"),
-                            seed = 4131,
-                        ) {
-                            Text(stringResource(R.string.lbl_clear_lrc), maxLines = 1)
-                        }
+                }
+                if (doc?.source == LyricsSource.CUSTOM_FILE) {
+                    Spacer(modifier = Modifier.height(AuxioSpace.xs))
+                    AdaptiveButton(
+                        onClick = { viewModel.clearCustomLyrics(song) },
+                        variant = InkletVariant.Outline,
+                        cornerRadius = AuxioRadius.md,
+                        modifier = Modifier.fillMaxWidth().testTag("lyrics_clear_lrc_button"),
+                        seed = 4131,
+                    ) {
+                        Text(stringResource(R.string.lbl_clear_lrc), maxLines = 1)
                     }
                 }
             }

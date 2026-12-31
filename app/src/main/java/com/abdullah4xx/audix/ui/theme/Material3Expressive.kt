@@ -364,17 +364,26 @@ object M3Haptics {
 }
 
 /**
- * Resolves the active Material 3 ColorScheme (Dynamic Color on Android 12+,
- * eye-comfort Deep Lagoon fallback on older versions).
+ * Resolves the active Material 3 ColorScheme:
+ * - `"dynamic"`: System Dynamic Color on Android 12+ (Deep Lagoon fallback on older versions).
+ * - Preset key or `"custom:#RRGGBB"`: Tonal Material 3 scheme generated from the chosen seed.
  */
 @Composable
 fun resolveM3ExpressiveColors(
     context: android.content.Context,
     isDark: Boolean,
-) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-    if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-} else {
-    if (isDark) M3ExpressiveDarkColors else M3ExpressiveLightColors
+    accentKey: String = M3AccentPalettes.KEY_DYNAMIC,
+) = remember(context, isDark, accentKey) {
+    val customSeed = M3AccentPalettes.resolveSeedColor(accentKey)
+    when {
+        customSeed != null -> M3AccentPalettes.buildColorScheme(customSeed, isDark)
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        else -> {
+            if (isDark) M3ExpressiveDarkColors else M3ExpressiveLightColors
+        }
+    }
 }
 
 /**

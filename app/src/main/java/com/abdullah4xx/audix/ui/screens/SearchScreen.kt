@@ -114,7 +114,7 @@ fun SearchScreen(
             }
         }
 
-    val isBlur = LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME
+    val isBlur = false
     if (isBlur) {
         val searchHazeState = rememberHazeState()
         val blurAmbientState = LocalBlurAmbientState.current
@@ -524,19 +524,6 @@ fun SearchScreen(
         )
 
         when (LocalAppVisualStyle.current) {
-            AppVisualStyle.BLUR_THEME -> {
-                BlurSegmentedTabBar(
-                    items = SearchFilter.entries.map { stringResource(searchFilterLabel(it)) },
-                    selectedIndex = SearchFilter.entries.indexOf(filter).coerceAtLeast(0),
-                    onSelect = { idx -> viewModel.updateSearchFilter(SearchFilter.entries[idx]) },
-                    scrollable = true,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AuxioSpace.md, vertical = AuxioSpace.xs)
-                            .testTag("search_filter_blur_tabs"),
-                )
-            }
             AppVisualStyle.LIQUID_GLASS -> {
                 LiquidGlassSegmentedTabBar(
                     items = SearchFilter.entries,

@@ -334,18 +334,6 @@ private fun renderThemeShareCardBitmap(
             backdropPaint.color = bgColor
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), backdropPaint)
         }
-        AppVisualStyle.BLUR_THEME -> {
-            backdropPaint.color = bgColor
-            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), backdropPaint)
-            val ringPaint =
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = 2f
-                    color = ColorUtils.setAlphaComponent(onSurfaceColor, 26)
-                }
-            canvas.drawCircle(width * 0.5f, height * 0.38f, 440f, ringPaint)
-            canvas.drawCircle(width * 0.5f, height * 0.38f, 540f, ringPaint)
-        }
     }
 
     // 2. Central Card Panel
@@ -356,14 +344,12 @@ private fun renderThemeShareCardBitmap(
             AppVisualStyle.INKLET -> 28f
             AppVisualStyle.MATERIAL3 -> 64f
             AppVisualStyle.LIQUID_GLASS -> 68f
-            AppVisualStyle.BLUR_THEME -> 52f
         }
     val cardFillPaint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color =
                 when (visualStyle) {
                     AppVisualStyle.LIQUID_GLASS -> ColorUtils.setAlphaComponent(surfaceColor, 185)
-                    AppVisualStyle.BLUR_THEME -> ColorUtils.setAlphaComponent(surfaceColor, 215)
                     else -> surfaceColor
                 }
         }

@@ -135,11 +135,10 @@ fun CornerDockMenu(
     val overlayLiquidState = LocalOverlayLiquidState.current
     val isM3 = style == AppVisualStyle.MATERIAL3
     val isLiquid = style == AppVisualStyle.LIQUID_GLASS
-    val isBlur = style == AppVisualStyle.BLUR_THEME
-    val isClean = isM3 || isLiquid || isBlur
+    val isBlur = false
+    val isClean = isM3 || isLiquid
     var gearExpanded by remember { mutableStateOf(false) }
     var themeArcExpanded by remember { mutableStateOf(false) }
-    var themeBurstKey by remember { mutableStateOf(0) }
 
     LaunchedEffect(expanded) {
         if (!expanded) {
@@ -298,23 +297,17 @@ fun CornerDockMenu(
                         orbStyle = style,
                         isDark = isDark,
                         isCurrent = true,
-                        showSettingsHint = themeArcExpanded,
-                        sizeDp = if (themeArcExpanded) 46.dp else 44.dp,
+                        showSettingsHint = false,
+                        sizeDp = 44.dp,
                     )
                 },
-                targetY = if (themeArcExpanded) (-136).dp else (-122).dp,
+                targetY = (-122).dp,
                 delayMs = 0,
                 selected = themeArcExpanded || (selected == RootDestination.SETTINGS && selectedSettingsCategory == SettingsCategory.UI),
                 testTag = "dock_settings_appearance",
                 seed = 8105,
                 onClick = {
-                    if (!themeArcExpanded) {
-                        themeArcExpanded = true
-                        themeBurstKey++
-                    } else {
-                        onOpenSettingsCategory(SettingsCategory.UI)
-                        onExpandedChange(false)
-                    }
+                    themeArcExpanded = !themeArcExpanded
                 },
             ),
             GearSubDockItem(
@@ -406,27 +399,24 @@ fun CornerDockMenu(
             )
         }
 
-        // Sleek curved capsule rail cradling all 4 theme orbs evenly when theme picker is open
-        ThemeArcGuideTrack(
+        // Clean straight 56.dp capsule theme switcher aligned flush with the FAB right edge
+        // and centered directly above the Settings gear (bottom = md + 124.dp gear top + 12.dp gap).
+        ThemeDockSwitcherBar(
             visible = expanded && gearExpanded && themeArcExpanded,
-            style = style,
+            activeStyle = style,
+            isDark = isDark,
             reduceMotion = reduceMotion,
-            pulseKey = themeBurstKey,
-            arcRadius = 136.dp,
-            modifier =
-                Modifier
-                    .align(AbsoluteAlignment.BottomRight)
-                    .navigationBarsPadding()
-                    .absolutePadding(right = AuxioSpace.lg)
-                    .padding(bottom = AuxioSpace.md),
-        )
-
-        // Compact floating pill showing active theme name right above the arc apex (tap -> Appearance settings)
-        ThemeArcActiveLabelPill(
-            visible = expanded && gearExpanded && themeArcExpanded,
-            style = style,
-            reduceMotion = reduceMotion,
-            onClick = {
+            onSelectStyle = { targetStyle ->
+                if (targetStyle != style) {
+                    when (targetStyle) {
+                        AppVisualStyle.LIQUID_GLASS -> LiquidGlassHaptics.toggle(view, true)
+                        AppVisualStyle.MATERIAL3 -> M3Haptics.toggle(view, true)
+                        AppVisualStyle.INKLET -> view.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                    }
+                    onSelectVisualStyle(targetStyle)
+                }
+            },
+            onOpenAppearance = {
                 onOpenSettingsCategory(SettingsCategory.UI)
                 onExpandedChange(false)
             },
@@ -434,56 +424,16 @@ fun CornerDockMenu(
                 Modifier
                     .align(AbsoluteAlignment.BottomRight)
                     .navigationBarsPadding()
-                    .absolutePadding(right = AuxioSpace.lg)
-                    .padding(bottom = AuxioSpace.md + 220.dp),
+                    .absolutePadding(right = AuxioSpace.lg + 6.dp)
+                    .padding(bottom = AuxioSpace.md + 136.dp),
         )
 
-        // The 3 other visual themes fanning out in a smooth concentric arc from the 4th (active) orb
-        val otherThemes =
-            remember(style) {
-                listOf(
-                    AppVisualStyle.MATERIAL3,
-                    AppVisualStyle.INKLET,
-                    AppVisualStyle.LIQUID_GLASS,
-                    AppVisualStyle.BLUR_THEME,
-                ).filter { it != style }
-            }
-        val themeArcAngles = listOf(116f, 142f, 168f)
-        otherThemes.forEachIndexed { index, targetStyle ->
-            ThemeOrbArcNode(
-                orbStyle = targetStyle,
-                targetAngleDeg = themeArcAngles[index],
-                arcRadius = 136.dp,
-                delayMs = index * 38,
-                visible = expanded && gearExpanded && themeArcExpanded,
-                isDark = isDark,
-                reduceMotion = reduceMotion,
-                onSelect = {
-                    when (targetStyle) {
-                        AppVisualStyle.LIQUID_GLASS -> LiquidGlassHaptics.toggle(view, true)
-                        AppVisualStyle.BLUR_THEME -> BlurHaptics.tap(view)
-                        AppVisualStyle.MATERIAL3 -> M3Haptics.toggle(view, true)
-                        AppVisualStyle.INKLET -> view.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
-                    }
-                    themeBurstKey++
-                    onSelectVisualStyle(targetStyle)
-                },
-                modifier =
-                    Modifier
-                        .align(AbsoluteAlignment.BottomRight)
-                        .navigationBarsPadding()
-                        .absolutePadding(right = AuxioSpace.lg)
-                        .padding(bottom = AuxioSpace.md),
-            )
-        }
-
         // Gear sub-menu circles springing upward straight out of the Settings Gear;
-        // tuck away non-theme items cleanly while Theme Arc is open so only the 4 orbs shine
+        // smoothly retract while the horizontal theme switcher capsule is open.
         gearSubItems.forEach { subItem ->
-            val isThemeAnchor = subItem.customOrb != null
             GearSubButtonNode(
                 item = subItem,
-                visible = expanded && gearExpanded && (isThemeAnchor || !themeArcExpanded),
+                visible = expanded && gearExpanded && !themeArcExpanded,
                 style = style,
                 reduceMotion = reduceMotion,
                 modifier =
@@ -495,7 +445,7 @@ fun CornerDockMenu(
             )
         }
 
-        // Quarter-circle arc (Library, Search, Settings Gear); tuck away while Theme Arc is open
+        // Quarter-circle arc (Library, Search, Settings Gear); keep Settings Gear crisp while switcher is open
         arcItems.forEach { item ->
             val keepWhileThemeOpen = item.testTag == "dock_settings"
             JellyArcButtonNode(
@@ -508,10 +458,7 @@ fun CornerDockMenu(
                         .align(AbsoluteAlignment.BottomRight)
                         .navigationBarsPadding()
                         .absolutePadding(right = AuxioSpace.lg)
-                        .padding(bottom = AuxioSpace.md)
-                        .graphicsLayer {
-                            alpha = if (themeArcExpanded && keepWhileThemeOpen) 0.36f else 1f
-                        },
+                        .padding(bottom = AuxioSpace.md),
             )
         }
 
@@ -551,9 +498,7 @@ fun CornerDockMenu(
                     val breath = if (reduceMotion) 0f else sin(idlePulse) * 1.5.dp.toPx()
                     val r = baseR + breath + (ringProgress * 3.dp.toPx())
                     when (style) {
-                        AppVisualStyle.BLUR_THEME,
-                        AppVisualStyle.LIQUID_GLASS,
-                        -> {
+                        AppVisualStyle.LIQUID_GLASS -> {
                             if (isPlaying || expanded) {
                                 drawCircle(
                                     color = accentColor.copy(alpha = 0.18f + ringProgress * 0.20f),
@@ -618,59 +563,6 @@ fun CornerDockMenu(
                 else R.drawable.auxio_ink_icon_art_1798451257212
 
             when (style) {
-                AppVisualStyle.BLUR_THEME -> {
-                    val overlayBlur = LocalOverlayBlurHazeState.current
-                    val plusRotation by
-                        animateFloatAsState(
-                            targetValue = if (expanded) 45f else 0f,
-                            animationSpec = BlurMotion.gentleSpring(),
-                            label = "blur_dock_rot",
-                        )
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(56.dp)
-                                .graphicsLayer {
-                                    // The same idle breathing the ink dock runs, so the blur theme
-                                    // is not the still one.
-                                    val breath =
-                                        if (reduceMotion || !isPlaying) 1f
-                                        else 1f + sin(idlePulseState?.value ?: 0f) * 0.025f
-                                    scaleX = bounceScaleX.value * breath
-                                    scaleY = bounceScaleY.value * breath
-                                }
-                                .blurGlassSurface(
-                                    shape = CircleShape,
-                                    tier = BlurSurfaceTier.ELEVATED,
-                                    hazeStateOverride = overlayBlur,
-                                    tintOverride =
-                                        if (expanded) {
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
-                                        } else {
-                                            null
-                                        },
-                                )
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = {
-                                        BlurHaptics.tap(view)
-                                        onExpandedChange(!expanded)
-                                    },
-                                )
-                                .testTag("dock_menu_fab"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AuxioThemedIcon(
-                            icon = AuxioIcon.Add,
-                            contentDescription = stringResource(if (expanded) R.string.cd_close_menu else R.string.cd_open_menu),
-                            tint = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = plusRotation },
-                        )
-                    }
-                }
-
                 AppVisualStyle.LIQUID_GLASS -> {
                     val plusRotationState =
                         animateFloatAsState(
@@ -1236,62 +1128,6 @@ private fun ArcCircleButton(
                                 stateOverride = overlayLiquidState,
                                 pressProgress = { pressProgress.value },
                                 focalPoint = { focalPoint },
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (customIcon != null) {
-                        Box(modifier = Modifier.graphicsLayer { rotationZ = iconRotationDeg }) {
-                            customIcon(iconTint)
-                        }
-                    } else if (icon != null) {
-                        AuxioThemedIcon(
-                            icon = icon,
-                            contentDescription = label,
-                            tint = iconTint,
-                            modifier =
-                                Modifier
-                                    .size(20.dp)
-                                    .graphicsLayer { rotationZ = iconRotationDeg },
-                        )
-                    }
-                }
-            }
-        }
-
-        AppVisualStyle.BLUR_THEME -> {
-            val overlayBlur = LocalOverlayBlurHazeState.current
-            val d = LocalLiquidDarkProgress.current.coerceIn(0f, 1f)
-            val iconTint =
-                if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface
-            val tintOverride =
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                else null
-            Box(
-                modifier =
-                    Modifier
-                        .size(48.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Button,
-                            onClick = {
-                                BlurHaptics.tap(view)
-                                onClick()
-                            },
-                        )
-                        .then(semanticModifier),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(44.dp)
-                            .blurGlassSurface(
-                                shape = CircleShape,
-                                tier = if (selected) BlurSurfaceTier.PILL else BlurSurfaceTier.ELEVATED,
-                                hazeStateOverride = overlayBlur,
-                                tintOverride = tintOverride,
                             ),
                     contentAlignment = Alignment.Center,
                 ) {

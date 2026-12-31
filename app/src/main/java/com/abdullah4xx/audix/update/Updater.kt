@@ -30,14 +30,6 @@ import org.json.JSONObject
  *   no crash and no dialog.
  */
 object Updater {
-    /**
-     * The only repository this app ever asks for a release: its own.
-     *
-     * The asset names are part of the contract with the release workflow - the
-     * small build is published as Audix-update.apk, and a release that carries no
-     * such asset is treated as having nothing to offer rather than falling back
-     * to the universal APK, which is several megabytes larger.
-     */
     private const val REPO = "abdullah4xx/Audix"
     private fun latestUrl() = "https://api.github.com/repos/$REPO/releases/latest"
     private fun pageUrl() = "https://github.com/$REPO/releases/latest"

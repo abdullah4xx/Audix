@@ -110,7 +110,7 @@
     <string name="set_sec_customize">التخصيص</string>
     <string name="set_sec_app">التطبيق</string>
     <string name="set_sec_style_theme">التصميم والوضع</string>
-    <string name="set_sec_display">العرض والحركة</string>
+    <string name="set_sec_display">العرض</string>
     <string name="set_sec_volume_eq">الصوت والمُعادِل</string>
     <string name="set_sec_playback_tools">أدوات التشغيل</string>
     <string name="set_sec_playback_behavior">سلوك التشغيل</string>
@@ -181,15 +181,18 @@
     <string name="cd_open_menu">فتح القائمة</string>
     <string name="cd_close_menu">إغلاق القائمة</string>
     <string name="cd_earbuds">سماعات أيربودز</string>
-    <string name="set_visual_style">نمط التصميم</string>
+    <string name="set_visual_style">الثيم</string>
     <string name="set_style_inklet">حبر وورق</string>
     <string name="set_style_inklet_desc">لمسات مرسومة يدويًا بطابع دافئ</string>
     <string name="set_style_m3">ماتيريال 3</string>
     <string name="set_style_m3_desc">ألوان ديناميكية متوافقة مع النظام</string>
     <string name="set_style_liquid">زجاج سائل</string>
     <string name="set_style_liquid_desc">أسطح زجاجية شفافة بتأثيرات انكسار</string>
-    <string name="set_style_blur">ضبابي</string>
-    <string name="set_style_blur_desc">شفافية ناعمة بطابع هادئ ومريح للعين</string>
+    <string name="set_m3_accent_title">اللون</string>
+    <string name="set_m3_accent_dynamic">تلقائي</string>
+    <string name="set_m3_accent_custom">لون مخصص</string>
+    <string name="set_m3_accent_custom_desc">اسحب الشريط لتلوين ثيم ماتيريال 3 بالكامل</string>
+    <string name="cd_m3_accent_swatch">اختيار لون %1$s</string>
     <string name="lbl_volume">مستوى الصوت</string>
     <string name="cd_volume">مستوى صوت الجهاز</string>
     <string name="lbl_audio_controls">أدوات التحكم بالصوت</string>
@@ -379,7 +382,7 @@
     <string name="tour_step_fmt">%1$d / %2$d</string>
 
     <string name="tour_welcome_title">مرحبًا بك في Audix</string>
-    <string name="tour_welcome_desc">مشغّل صوتيات هادئ يحترم خصوصيتك ويعمل مباشرةً مع ملفات جهازك. اختر لغتك للبدء.</string>
+    <string name="tour_welcome_desc">مساحة استماع هادئة وفاخرة تجمع بين النقاء والخصوصية والتحكم الكامل. اختر لغتك للبدء.</string>
     <string name="tour_pill_offline">يعمل بدون إنترنت</string>
     <string name="tour_pill_private">بدون إعلانات أو تتبّع</string>
     <string name="tour_pill_widget">ويدجت كلمات</string>
@@ -412,22 +415,22 @@
     <string name="tablet_audio_devices">الأجهزة</string>
     <string name="tablet_toggle_theme">المظهر</string>
 
-    <!-- Custom wallpaper for Blur & Liquid Glass -->
-    <string name="set_wallpaper_title">خلفية مخصصة</string>
-    <string name="set_wallpaper_desc">تظهر خلف جميع الستايلات وبضبابية في البلور والليكود جلاس</string>
-    <string name="set_wallpaper_pick">اختيار صورة</string>
-    <string name="set_wallpaper_change">تغيير الصورة</string>
+    <!-- Custom wallpaper -->
+    <string name="set_wallpaper_title">الخلفية</string>
+    <string name="set_wallpaper_desc">تظهر خلف جميع الستايلات وبانكسار في الزجاج السائل</string>
+    <string name="set_wallpaper_pick">اختيار</string>
+    <string name="set_wallpaper_change">تغيير</string>
     <string name="set_wallpaper_remove">إزالة</string>
     <string name="set_wallpaper_dim">تعتيم الخلفية</string>
     <string name="set_wallpaper_active_hint">مفعّلة في جميع المظاهر</string>
     <string name="set_wallpaper_style_hint">تظهر خلف جميع الستايلات تلقائيًا</string>
     <string name="set_wallpaper_error">تعذّر تحميل الصورة المختارة</string>
-    <string name="set_wallpaper_default">التدرّج الافتراضي</string>
+    <string name="set_wallpaper_default">الافتراضية</string>
     <string name="set_wallpaper_custom_active">تم تعيين صورة مخصصة</string>
     <string name="set_wallpaper_disabled_all">الخلفية متوقفة على كل الثيمات</string>
-    <string name="set_wallpaper_all_themes_title">تطبيق الخلفية على كل الثيمات</string>
-    <string name="set_wallpaper_all_themes_on">تظهر في الإنك والماتيريال 3 والبلور والليكود جلاس</string>
-    <string name="set_wallpaper_all_themes_off">تظهر في الليكود جلاس والبلور فقط</string>
+    <string name="set_wallpaper_all_themes_title">لكل الثيمات</string>
+    <string name="set_wallpaper_all_themes_on">تظهر في الإنك والماتيريال 3 والزجاج السائل</string>
+    <string name="set_wallpaper_all_themes_off">تظهر في الزجاج السائل فقط</string>
     <string name="cd_wallpaper_preview">معاينة الخلفية</string>
 
     <!-- In-app updater -->
@@ -476,7 +479,7 @@
     <string name="lbl_lyrics_size_large">كبير</string>
     <string name="lbl_lyrics_synced_hint">اضغط على أي سطر للانتقال إليه مباشرة</string>
     <string name="empty_lyrics_title">لا توجد كلمات متزامنة</string>
-    <string name="empty_lyrics_desc">ضع ملف .lrc بنفس اسم المقطع في نفس المجلد أو اختر ملفًا من جهازك.</string>
+    <string name="empty_lyrics_desc">لم يتم العثور على كلمات تلقائيًا لهذا المقطع. جرّب البحث مجددًا أو أرفق ملف .lrc من جهازك.</string>
     <string name="msg_lrc_loaded">تم ربط ملف الكلمات بهذا المقطع.</string>
     <string name="msg_lrc_failed">تعذّر قراءة ملف .lrc المختار.</string>
 
@@ -552,4 +555,106 @@
     <string name="audio_dev_resume_global">حسب الإعداد العام</string>
     <string name="audio_dev_resume_always">استئناف دائمًا</string>
     <string name="audio_dev_resume_never">عدم الاستئناف</string>
+
+    <!-- Launch Intro & Luxury Identity -->
+    <string name="intro_subtitle">تجربة استماع راقية</string>
+    <string name="tour_brand_badge">هوية صوتية فاخرة</string>
+
+    <!-- Call Recording Filter -->
+    <string name="set_hide_call_recordings">إخفاء تسجيلات المكالمات</string>
+    <string name="set_hide_call_recordings_desc">استبعاد تسجيلات المكالمات الهاتفية تلقائيًا من مكتبتك الصوتية</string>
+
+    <!-- Automatic Online Lyrics -->
+    <string name="lbl_lyrics_auto_badge">تعرّف تلقائي</string>
+    <string name="lbl_lyrics_searching">جارٍ البحث عن الكلمات المتزامنة تلقائيًا…</string>
+    <string name="lbl_lyrics_retry_auto">بحث تلقائي</string>
+    <string name="lbl_lyrics_source_local">ملف محلي</string>
+    <string name="lbl_lyrics_source_custom">ملف مرفق</string>
+
+    <!-- Shared Audio Link Sheet (YouTube & Audio Links) -->
+    <string name="share_link_title">رابط صوتي</string>
+    <string name="share_link_subtitle">اختر صيغة ودقة الصوت فقط المفضّلة لك</string>
+    <string name="share_link_loading">جارٍ جلب بيانات المقطع…</string>
+    <string name="share_link_format">صيغة الصوت</string>
+    <string name="share_link_quality">دقة الصوت</string>
+    <string name="share_link_policy_note">يتم تحميل الصوت فقط عبر yt-dlp وFFmpeg وحفظه مباشرةً في مجلد Music/Audix. يُرجى الاستخدام فقط مع المحتوى المملوك لك أو المسموح بحفظه.</string>
+    <string name="share_link_download">تحميل الصوت</string>
+    <string name="share_link_cancel_download">إلغاء التحميل</string>
+    <string name="share_link_init_engine">جارٍ تهيئة محرّك الصوت…</string>
+    <string name="share_link_downloading">جارٍ تحميل الصوت…</string>
+    <string name="share_link_converting">جارٍ التحويل للصيغة المختارة…</string>
+    <string name="share_link_saving">جارٍ الحفظ في Music/Audix…</string>
+    <string name="share_link_download_done">تم الحفظ في المكتبة: %1$s</string>
+    <string name="share_link_download_cancelled">تم إلغاء التحميل.</string>
+    <string name="share_link_download_error">فشل التحميل: %1$s</string>
+    <string name="share_link_update_engine">تحديث yt-dlp</string>
+    <string name="share_link_updating_engine">جارٍ تحديث yt-dlp…</string>
+    <string name="share_link_engine_updated">تم تحديث yt-dlp إلى آخر إصدار.</string>
+    <string name="share_link_engine_current">yt-dlp محدّث بالفعل.</string>
+    <string name="share_link_engine_update_fail">تعذّر تحديث yt-dlp حاليًا.</string>
+    <string name="share_link_save">حفظ الرابط الصوتي</string>
+    <string name="share_link_open">فتح المصدر</string>
+    <string name="share_link_copy">نسخ الرابط</string>
+    <string name="share_link_saved_msg">تم الحفظ في روابط Audix (%1$s · %2$s)</string>
+    <string name="share_link_copied_msg">تم نسخ الرابط.</string>
+    <string name="share_link_unknown_source">رابط صوتي مشارك</string>
+    <string name="share_link_saved_section">الروابط الصوتية المحفوظة</string>
+    <string name="share_link_saved_count">%1$d محفوظ</string>
+    <string name="share_link_remove">حذف</string>
+    <string name="share_link_invalid">لم يتم العثور على رابط ويب صالح في النص المشارك.</string>
+    <string name="share_link_q_128">128 kbps</string>
+    <string name="share_link_q_192">192 kbps</string>
+    <string name="share_link_q_320">320 kbps</string>
+    <string name="share_link_q_lossless">بدون فقد (Lossless)</string>
+
+    <!-- Redesigned Luxury Onboarding -->
+    <string name="onb_lang_ar_sub">واجهة عربية كاملة من اليمين لليسار</string>
+    <string name="onb_lang_en_sub">واجهة إنجليزية واضحة من اليسار لليمين</string>
+    <string name="onb_lang_sys_sub">مطابقة تلقائية للغة جهازك</string>
+    <string name="onb_step2_title">مصمم لاستماع نقي</string>
+    <string name="onb_step2_sub">كل تفصيلة مدروسة للوضوح والراحة والتحكم الكامل بصوتياتك.</string>
+    <string name="onb_feat1_title">كلمات متزامنة تلقائيًا</string>
+    <string name="onb_feat1_sub">يجلب الكلمات تلقائيًا عبر الإنترنت ويحفظها لتعمل بدون اتصال.</string>
+    <string name="onb_feat2_title">مكتبة نظيفة دائمًا</string>
+    <string name="onb_feat2_sub">إخفاء تسجيلات المكالمات والمقاطع القصيرة تلقائيًا افتراضيًا.</string>
+    <string name="onb_feat3_title">تحميل الصوت من الروابط</string>
+    <string name="onb_feat3_sub">شارك أي رابط واختر الصيغة والدقة عبر yt-dlp وFFmpeg.</string>
+    <string name="onb_feat4_title">محرك صوت احترافي</string>
+    <string name="onb_feat4_sub">معادل 5 نطاقات، توازن تلقائي، وتضخيم صوت واضح وقوي.</string>
+    <string name="onb_step3_title">اختر أجواءك الخاصة</string>
+    <string name="onb_step3_sub">حدّد الوضع ونمط التصميم الذي يريح عينك، ويمكنك التغيير لاحقًا.</string>
+    <string name="onb_style_m3_sub">أسطح متناغمة مع ألوان مخصصة</string>
+    <string name="onb_style_liquid_sub">زجاج شفاف بانعكاس وعمق عائم</string>
+    <string name="onb_style_inklet_sub">طابع ورقي دافئ بلمسة حبر فنية</string>
+    <string name="onb_preview_title">سكون الليل</string>
+    <string name="onb_preview_artist">جلسة استوديو · FLAC</string>
+    <string name="onb_enter">ابدأ مع Audix</string>
+    <string name="onb_continue">متابعة</string>
+
+    <!-- Background Downloads & Settings Downloads Page -->
+    <string name="dl_page_title">التحميلات</string>
+    <string name="dl_hub_subtitle">التحميلات الجارية وسجل الصوتيات</string>
+    <string name="dl_started_bg">جارٍ التحميل في الخلفية · الإعدادات ← التحميلات</string>
+    <string name="dl_empty_title">لا توجد تحميلات بعد</string>
+    <string name="dl_empty_desc">شارك أي رابط صوت أو يوتيوب إلى Audix ليظهر هنا.</string>
+    <string name="dl_clear_finished">مسح المكتملة</string>
+    <string name="dl_status_queued">في الانتظار</string>
+    <string name="dl_status_done">تم الحفظ</string>
+    <string name="dl_status_failed">فشل</string>
+    <string name="dl_retry">إعادة المحاولة</string>
+    <string name="fmt_dl_active">%1$d جارٍ</string>
+    <string name="fmt_dl_count">%1$d إجمالي</string>
+    <string name="lbl_paste_link">لصق رابط</string>
+    <string name="msg_no_link_clipboard">انسخ رابطًا أولًا لتحميل الصوت</string>
+    <string name="lbl_recitations">تلاوات</string>
+    <string name="empty_recitations_title">لا توجد تلاوات</string>
+    <string name="empty_recitations_desc">تظهر التلاوات القرآنية المضافة على جهازك هنا تلقائيًا.</string>
+    <string name="set_sec_backup">النسخ الاحتياطي</string>
+    <string name="set_backup_export">تصدير نسخة احتياطية</string>
+    <string name="set_backup_export_desc">حفظ الإعدادات وقوائم التشغيل في ملف واحد</string>
+    <string name="set_backup_restore">استعادة نسخة احتياطية</string>
+    <string name="set_backup_restore_desc">استرجاع الإعدادات وقوائم التشغيل من ملف</string>
+    <string name="msg_backup_saved">تم حفظ النسخة الاحتياطية</string>
+    <string name="msg_backup_restored">تمت الاستعادة بنجاح</string>
+    <string name="msg_backup_failed">تعذّرت قراءة ملف النسخة الاحتياطية</string>
 </resources>

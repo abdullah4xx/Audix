@@ -64,7 +64,7 @@ internal fun SongMenuSheet(
     val context = LocalContext.current
     val visualStyle = LocalAppVisualStyle.current
     val isLiquid = visualStyle == AppVisualStyle.LIQUID_GLASS
-    val isBlur = visualStyle == AppVisualStyle.BLUR_THEME
+    val isBlur = false
     val isGlassSheet = isLiquid || isBlur
     val d = LocalLiquidDarkProgress.current.coerceIn(0f, 1f)
 
@@ -338,7 +338,6 @@ private fun SongMenuQuickTile(
                     onClick = {
                         when (style) {
                             AppVisualStyle.LIQUID_GLASS -> LiquidGlassHaptics.tap(view)
-                            AppVisualStyle.BLUR_THEME -> BlurHaptics.tap(view)
                             else -> Unit
                         }
                         onClick()
@@ -385,7 +384,6 @@ private fun SongMenuActionRow(
                     onClick = {
                         when (style) {
                             AppVisualStyle.LIQUID_GLASS -> LiquidGlassHaptics.tap(view)
-                            AppVisualStyle.BLUR_THEME -> BlurHaptics.tap(view)
                             else -> Unit
                         }
                         onClick()

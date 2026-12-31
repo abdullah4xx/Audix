@@ -91,7 +91,7 @@ fun AuxioDialogsHost(
     viewModel: AuxioViewModel,
 ) {
     val visualStyle = LocalAppVisualStyle.current
-    val isBlurStyle = visualStyle == AppVisualStyle.BLUR_THEME
+    val isBlurStyle = false
     val isBlurOverlayActive =
         isBlurStyle &&
             activeSheet != null &&
@@ -663,7 +663,6 @@ private fun AuxioDialogsHostContent(
                                 Triple(AppVisualStyle.INKLET, R.string.set_style_inklet, R.string.set_style_inklet_desc),
                                 Triple(AppVisualStyle.MATERIAL3, R.string.set_style_m3, R.string.set_style_m3_desc),
                                 Triple(AppVisualStyle.LIQUID_GLASS, R.string.set_style_liquid, R.string.set_style_liquid_desc),
-                                Triple(AppVisualStyle.BLUR_THEME, R.string.set_style_blur, R.string.set_style_blur_desc),
                             )
                         }
                     val view = LocalView.current
@@ -671,7 +670,6 @@ private fun AuxioDialogsHostContent(
                     val isDark = com.abdullah4xx.audix.ui.theme.LocalLiquidDarkProgress.current >= 0.5f
                     val applyStyle: (AppVisualStyle) -> Unit = { style ->
                         if (currentStyle == AppVisualStyle.LIQUID_GLASS) LiquidGlassHaptics.tap(view)
-                        else if (currentStyle == AppVisualStyle.BLUR_THEME) BlurHaptics.tap(view)
                         viewModel.updateSettings { it.copy(visualStyle = style) }
                         onDismiss()
                     }

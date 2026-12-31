@@ -26,6 +26,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,7 +60,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -75,6 +78,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -85,6 +89,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import coil.size.Precision
 import com.abdullah4xx.audix.R
 import com.abdullah4xx.audix.data.PlaybackState
 import com.abdullah4xx.audix.data.Song
@@ -149,9 +154,13 @@ fun InkCoverArt(
 ) {
     val style = LocalAppVisualStyle.current
     val isClean = style != AppVisualStyle.INKLET
+    val resolvedCorner =
+        if (isClean && cornerRadius >= AuxioRadius.lg) 26.dp
+        else if (isClean && cornerRadius >= AuxioRadius.md) 14.dp
+        else cornerRadius
     val shape =
         if (round) CircleShape
-        else RoundedCornerShape(if (isClean && cornerRadius == AuxioRadius.lg) 28.dp else cornerRadius)
+        else RoundedCornerShape(resolvedCorner)
     val ink =
         if (style == AppVisualStyle.INKLET && round) MaterialTheme.colorScheme.onBackground
         else MaterialTheme.colorScheme.outline
@@ -159,29 +168,49 @@ fun InkCoverArt(
         if (isClean) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceVariant
     val context = LocalContext.current
+    val density = LocalDensity.current
 
     val d = com.abdullah4xx.audix.ui.theme.LocalLiquidDarkProgress.current.coerceIn(0f, 1f)
     val isDark = d >= 0.5f
-    Box(
+    val shadowElev =
+        when {
+            style == AppVisualStyle.INKLET && round -> 6.dp
+            style == AppVisualStyle.INKLET -> 0.dp
+            cornerRadius >= AuxioRadius.lg -> if (isDark) 14.dp else 10.dp
+            else -> if (isDark) 4.dp else 2.dp
+        }
+    val ambientSpot = Color.Black.copy(alpha = if (isDark) 0.55f else 0.18f)
+    val rimTopColor =
+        when (style) {
+            AppVisualStyle.LIQUID_GLASS -> Color.White.copy(alpha = if (isDark) 0.42f else 0.78f)
+            AppVisualStyle.MATERIAL3 -> Color.White.copy(alpha = if (isDark) 0.24f else 0.60f)
+            AppVisualStyle.INKLET -> ink.copy(alpha = if (round) 0.52f else 0.24f)
+        }
+    val rimBottomColor =
+        when (style) {
+            AppVisualStyle.LIQUID_GLASS -> Color.White.copy(alpha = if (isDark) 0.08f else 0.22f)
+            AppVisualStyle.MATERIAL3 -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.26f else 0.36f)
+            AppVisualStyle.INKLET -> ink.copy(alpha = if (round) 0.30f else 0.14f)
+        }
+
+    BoxWithConstraints(
         modifier =
             when (style) {
-                AppVisualStyle.BLUR_THEME -> {
-                    modifier
-                        .clip(shape)
-                        .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-                }
                 AppVisualStyle.LIQUID_GLASS -> {
-                    modifier.clip(shape)
+                    modifier
+                        .shadow(elevation = shadowElev, shape = shape, ambientColor = ambientSpot, spotColor = ambientSpot)
+                        .clip(shape)
                 }
                 AppVisualStyle.MATERIAL3 -> {
                     modifier
-                        .shadow(elevation = if (cornerRadius >= AuxioRadius.lg) 6.dp else 1.dp, shape = shape)
+                        .shadow(elevation = shadowElev, shape = shape, ambientColor = ambientSpot, spotColor = ambientSpot)
                         .clip(shape)
                 }
                 AppVisualStyle.INKLET -> {
                     if (round) {
-                        // Round vinyl discs float freely on the paper/chalkboard with no square enclosing box
-                        modifier.clip(CircleShape)
+                        modifier
+                            .shadow(elevation = shadowElev, shape = CircleShape, ambientColor = ambientSpot, spotColor = ambientSpot)
+                            .clip(CircleShape)
                     } else {
                         modifier
                             .inkletSurface(
@@ -194,15 +223,67 @@ fun InkCoverArt(
                             .clip(shape)
                     }
                 }
+            }.drawWithContent {
+                drawContent()
+                val isHero = size.minDimension >= 120.dp.toPx()
+                if (isHero && style != AppVisualStyle.INKLET) {
+                    // Subtle top-left satin gallery sheen giving sleeves tactile studio depth
+                    drawRect(
+                        brush =
+                            Brush.linearGradient(
+                                colors =
+                                    listOf(
+                                        Color.White.copy(alpha = if (style == AppVisualStyle.LIQUID_GLASS) 0.11f else 0.06f),
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = if (isDark) 0.12f else 0.04f),
+                                    ),
+                                start = Offset.Zero,
+                                end = Offset(size.width, size.height),
+                            ),
+                    )
+                }
+                val strokePx = (if (isHero) 1.05.dp else 0.75.dp).toPx()
+                val half = strokePx / 2f
+                val rimBrush =
+                    Brush.linearGradient(
+                        colors = listOf(rimTopColor, rimBottomColor),
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height),
+                    )
+                if (round) {
+                    drawCircle(
+                        brush = rimBrush,
+                        radius = (size.minDimension / 2f) - half,
+                        style = Stroke(width = strokePx),
+                    )
+                } else {
+                    val cr = resolvedCorner.toPx().coerceAtMost(size.minDimension / 2f)
+                    drawRoundRect(
+                        brush = rimBrush,
+                        topLeft = Offset(half, half),
+                        size = Size(size.width - strokePx, size.height - strokePx),
+                        cornerRadius = CornerRadius(cr, cr),
+                        style = Stroke(width = strokePx),
+                    )
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
+        val targetPx =
+            remember(maxWidth, maxHeight, density) {
+                val maxEdgeDp = maxOf(maxWidth, maxHeight).takeIf { it != Dp.Infinity && it > 0.dp } ?: 160.dp
+                val rawPx = with(density) { (maxEdgeDp * 1.25f).toPx() }.roundToInt()
+                rawPx.coerceIn(256, 1280)
+            }
         if (uri != null) {
             val imageRequest =
-                remember(context, uri) {
+                remember(context, uri, targetPx) {
                     ImageRequest.Builder(context)
                         .data(uri)
-                        .crossfade(true)
+                        .size(targetPx, targetPx)
+                        .precision(Precision.EXACT)
+                        .bitmapConfig(android.graphics.Bitmap.Config.ARGB_8888)
+                        .crossfade(280)
                         .build()
                 }
             SubcomposeAsyncImage(
@@ -236,7 +317,8 @@ fun InkCoverArt(
 }
 
 /**
- * Hand-drawn ink vinyl record placeholder in Inklet mode, or clean tonal M3 MusicNote badge in M3 mode.
+ * Hand-drawn ink vinyl record placeholder in Inklet mode, brushed silver crystal disc in Liquid Glass,
+ * or clean tonal radial vinyl badge in Material 3.
  */
 @Composable
 fun SketchedVinylGlyph(
@@ -247,23 +329,42 @@ fun SketchedVinylGlyph(
 ) {
     if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) {
         val d = com.abdullah4xx.audix.ui.theme.LocalLiquidDarkProgress.current.coerceIn(0f, 1f)
-        val bgTop = androidx.compose.ui.graphics.lerp(Color(0xFFE5E5EA), Color(0xFF2C2C2E), d)
-        val bgBottom = androidx.compose.ui.graphics.lerp(Color(0xFFD1D1D6), Color(0xFF1C1C1E), d)
-        val glyphColor = androidx.compose.ui.graphics.lerp(Color(0x553C3C43), Color(0x66FFFFFF), d)
+        val bgTop = androidx.compose.ui.graphics.lerp(Color(0xFFF1F5FA), Color(0xFF282E3A), d)
+        val bgMid = androidx.compose.ui.graphics.lerp(Color(0xFFDFE6F0), Color(0xFF1A1F28), d)
+        val bgBottom = androidx.compose.ui.graphics.lerp(Color(0xFFCFD7E3), Color(0xFF11141B), d)
+        val glyphColor = androidx.compose.ui.graphics.lerp(Color(0xFF334155).copy(alpha = 0.72f), Color.White.copy(alpha = 0.76f), d)
+        val grooveColor = androidx.compose.ui.graphics.lerp(Color(0xFF0F172A).copy(alpha = 0.08f), Color.White.copy(alpha = 0.10f), d)
+        val specColor = Color.White.copy(alpha = androidx.compose.ui.util.lerp(0.55f, 0.24f, d))
         Box(
             modifier =
                 modifier
                     .fillMaxSize()
                     .background(
-                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(bgTop, bgBottom)),
+                        brush = Brush.linearGradient(listOf(bgTop, bgMid, bgBottom)),
                     ),
             contentAlignment = Alignment.Center,
         ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val r = size.minDimension * 0.44f
+                drawCircle(color = grooveColor, radius = r * 0.90f, center = Offset(cx, cy), style = Stroke(0.9.dp.toPx()))
+                drawCircle(color = grooveColor, radius = r * 0.72f, center = Offset(cx, cy), style = Stroke(0.9.dp.toPx()))
+                drawArc(
+                    color = specColor,
+                    startAngle = -140f,
+                    sweepAngle = 62f,
+                    useCenter = false,
+                    topLeft = Offset(cx - r * 0.80f, cy - r * 0.80f),
+                    size = Size(r * 1.60f, r * 1.60f),
+                    style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
             AuxioThemedIcon(
                 icon = AuxioIcon.MusicNote,
                 contentDescription = null,
                 tint = glyphColor,
-                modifier = Modifier.fillMaxSize(0.42f),
+                modifier = Modifier.fillMaxSize(0.38f),
             )
         }
         return
@@ -477,26 +578,6 @@ fun InkEmptyIllustration(
     seed: Int = 42,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            Box(
-                modifier =
-                    modifier
-                        .size(104.dp)
-                        .blurGlassSurface(
-                            shape = CircleShape,
-                            tier = BlurSurfaceTier.ELEVATED,
-                        ),
-                contentAlignment = Alignment.Center,
-            ) {
-                AuxioThemedIcon(
-                    icon = AuxioIcon.LibraryMusic,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(46.dp),
-                )
-            }
-            return
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             Box(
                 modifier =
@@ -751,7 +832,7 @@ fun AuxioTopBar(
 ) {
     val style = LocalAppVisualStyle.current
     val isClean = style != AppVisualStyle.INKLET
-    val isBlur = style == AppVisualStyle.BLUR_THEME
+    val isBlur = false
     val isLiquid = style == AppVisualStyle.LIQUID_GLASS
     Column(
         modifier =
@@ -761,15 +842,6 @@ fun AuxioTopBar(
                 .padding(horizontal = AuxioSpace.md, vertical = AuxioSpace.sm)
                 .then(
                     when {
-                        isBlur -> {
-                            Modifier
-                                .blurGlassSurface(
-                                    shape = RoundedCornerShape(22.dp),
-                                    tier = BlurSurfaceTier.BAR,
-                                    hazeStateOverride = blurHazeStateOverride,
-                                )
-                                .padding(horizontal = AuxioSpace.md, vertical = AuxioSpace.sm)
-                        }
                         isLiquid -> {
                             Modifier
                                 .liquidGlass(
@@ -789,7 +861,6 @@ fun AuxioTopBar(
         ) {
             if (showBack && onBack != null) {
                 when (style) {
-                    AppVisualStyle.BLUR_THEME,
                     AppVisualStyle.LIQUID_GLASS -> {
                         InkletIconButton(
                             onClick = onBack,
@@ -1347,65 +1418,6 @@ fun MiniPlaybackBar(
     Column(
         modifier =
             when (style) {
-                AppVisualStyle.BLUR_THEME -> {
-                    val shape = RoundedCornerShape(26.dp)
-                    val overlayBlur = LocalOverlayBlurHazeState.current
-                    modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AuxioSpace.md, vertical = AuxioSpace.xs)
-                        .offset { IntOffset(miniSwipeX.value.roundToInt(), 0) }
-                        .pointerInput(Unit) {
-                            var crossedSnap = false
-                            detectHorizontalDragGestures(
-                                onDragStart = { crossedSnap = false },
-                                onHorizontalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    miniScope.launch {
-                                        val limit = 96.dp.toPx()
-                                        val nextVal = (miniSwipeX.value + dragAmount * 0.78f).coerceIn(-limit, limit)
-                                        if (!crossedSnap && nextVal < -110f) {
-                                            crossedSnap = true
-                                            BlurHaptics.tick(view)
-                                        }
-                                        miniSwipeX.snapTo(nextVal)
-                                    }
-                                },
-                                onDragEnd = {
-                                    miniScope.launch {
-                                        if (miniSwipeX.value < -110f) {
-                                            currentOnNext()
-                                        }
-                                        miniSwipeX.animateTo(0f, BlurMotion.gentleSpring())
-                                    }
-                                },
-                                onDragCancel = {
-                                    miniScope.launch {
-                                        miniSwipeX.animateTo(0f, BlurMotion.gentleSpring())
-                                    }
-                                },
-                            )
-                        }
-                        .graphicsLayer {
-                            val p = miniPress.value
-                            scaleX = 1f - p * 0.02f
-                            scaleY = 1f - p * 0.02f
-                        }
-                        .blurGlassSurface(
-                            shape = shape,
-                            tier = BlurSurfaceTier.ELEVATED,
-                            hazeStateOverride = overlayBlur,
-                            interactivePress = miniPress.value,
-                        )
-                        .clickable(
-                            interactionSource = miniInteraction,
-                            indication = null,
-                            onClick = {
-                                BlurHaptics.tap(view)
-                                onExpand()
-                            },
-                        )
-                        .testTag("mini_playback_bar")
-                }
                 AppVisualStyle.LIQUID_GLASS -> {
                     val shape = RoundedCornerShape(30.dp)
                     modifier

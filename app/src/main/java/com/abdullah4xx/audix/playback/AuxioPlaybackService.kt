@@ -117,6 +117,10 @@ class AuxioPlaybackService : MediaSessionService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) {
+                    val sid = mainPlayer?.audioSessionId ?: C.AUDIO_SESSION_ID_UNSET
+                    if (sid > 0 && (currentBoostPercent > 100 || eqEnabled)) {
+                        mainBoostEngine.apply(sid, currentBoostPercent.toFloat(), eqEnabled, eqBandLevelsMb)
+                    }
                     startCrossfadeWatcherIfNeeded()
                     startWidgetTicker()
                 } else {

@@ -65,15 +65,14 @@ object AppBackground {
     var scrim by mutableStateOf(0.45f)
         private set
 
-    /** The lock and blur themes stay on one fixed level; the others get the slider. */
+    /** Liquid glass stays on one fixed level; the other themes get the slider. */
     fun tuneable(style: AppVisualStyle): Boolean =
-        style != AppVisualStyle.LIQUID_GLASS && style != AppVisualStyle.BLUR_THEME
+        style != AppVisualStyle.LIQUID_GLASS
 
     /** How far the photo is toned down in this theme. */
     fun scrimFor(style: AppVisualStyle): Float =
         when (style) {
             AppVisualStyle.LIQUID_GLASS -> 0.34f
-            AppVisualStyle.BLUR_THEME -> 0.28f
             else -> scrim.coerceIn(0f, 0.9f)
         }
 
@@ -105,13 +104,18 @@ object AppBackground {
     /** Reads the photo, downsampled so a camera-sized image does not sit in memory at full size. */
     internal fun decode(c: Context, value: String): Bitmap? = runCatching {
         val parsed = Uri.parse(value)
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        c.contentResolver.openInputStream(parsed)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        var sample = 1
-        val longest = maxOf(bounds.outWidth, bounds.outHeight)
-        while (longest / (sample * 2) >= 2048) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        c.contentResolver.openInputStream(parsed)?.use { BitmapFactory.decodeStream(it, null, options) }
+        val tmpDir = java.io.File(c.cacheDir, "wallpaper_tmp").apply { mkdirs() }
+        val tempFile = java.io.File(tmpDir, "legacy_bg_${System.currentTimeMillis()}.tmp")
+        try {
+            val spooled = com.abdullah4xx.audix.data.CustomWallpaperStore.spoolUriToFile(c.contentResolver, parsed, tempFile)
+            if (spooled && tempFile.length() > 0L) {
+                com.abdullah4xx.audix.data.CustomWallpaperStore.decodeFromFile(tempFile, maxEdge = 2048)
+            } else {
+                null
+            }
+        } finally {
+            runCatching { tempFile.delete() }
+        }
     }.getOrNull()
 }
 

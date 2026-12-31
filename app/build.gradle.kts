@@ -16,8 +16,8 @@ android {
     applicationId = "com.abdullah4xx.audix"
     minSdk = 24
     targetSdk = 37
-    versionCode = 10102
-    versionName = "1.1.2"
+    versionCode = 10100
+    versionName = "1.1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -88,6 +88,11 @@ android {
     includeInApk = false
     includeInBundle = true
   }
+  packaging {
+    jniLibs {
+      useLegacyPackaging = true
+    }
+  }
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
@@ -138,6 +143,8 @@ dependencies {
   implementation(libs.haze.blur)
   implementation(libs.haze.blur.materials)
   implementation(libs.phosphoricon.compose)
+  implementation(libs.youtubedl.library)
+  implementation(libs.youtubedl.ffmpeg)
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
   // Uncomment to use Firestore:

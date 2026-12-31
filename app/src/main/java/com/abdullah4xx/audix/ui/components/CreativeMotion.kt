@@ -204,7 +204,7 @@ fun SpinningCoverHalo(
                 val cy = size.height / 2f
 
                 // Subtle pulsing outer glow
-                if (round || style == AppVisualStyle.LIQUID_GLASS || style == AppVisualStyle.BLUR_THEME) {
+                if (round || style == AppVisualStyle.LIQUID_GLASS) {
                     drawCircle(
                         color = ringColor.copy(alpha = 0.14f + 0.16f * pulse),
                         radius = r + (2.5.dp.toPx() * pulse),
@@ -373,7 +373,6 @@ fun AudioStyleHeroBanner(
     val shape =
         when (style) {
             AppVisualStyle.LIQUID_GLASS -> RoundedCornerShape(28.dp)
-            AppVisualStyle.BLUR_THEME -> RoundedCornerShape(26.dp)
             else -> RoundedCornerShape(22.dp)
         }
     val bgBrush =
@@ -382,11 +381,6 @@ fun AudioStyleHeroBanner(
                 Brush.linearGradient(
                     if (isDark) listOf(Color(0x38283458), Color(0x281A223A))
                     else listOf(Color(0xB8F0F6FF), Color(0x98E3EEFF)),
-                )
-            AppVisualStyle.BLUR_THEME ->
-                Brush.linearGradient(
-                    if (isDark) listOf(Color(0x4018244E), Color(0x302B194D))
-                    else listOf(Color(0xCCE8EEFF), Color(0xB4F1EBFF)),
                 )
             else ->
                 Brush.linearGradient(
@@ -398,7 +392,7 @@ fun AudioStyleHeroBanner(
         }
     val borderColor =
         when (style) {
-            AppVisualStyle.LIQUID_GLASS, AppVisualStyle.BLUR_THEME ->
+            AppVisualStyle.LIQUID_GLASS ->
                 if (isDark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.85f)
             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
         }
@@ -436,32 +430,6 @@ fun AudioStyleHeroBanner(
                             style = Stroke(width = 0.9.dp.toPx()),
                         )
                     }
-                }
-                AppVisualStyle.BLUR_THEME -> {
-                    // Clean monochrome frosted architectural layers (no wavy colors)
-                    val tone = if (isDark) Color.White else Color.Black
-                    drawRect(
-                        color = tone.copy(alpha = if (isDark) 0.05f else 0.03f),
-                        topLeft = Offset(0f, h * 0.54f),
-                        size = Size(w, h * 0.46f),
-                    )
-                    drawLine(
-                        color = tone.copy(alpha = if (isDark) 0.14f else 0.08f),
-                        start = Offset(0f, h * 0.54f),
-                        end = Offset(w, h * 0.54f),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-                    drawRect(
-                        color = tone.copy(alpha = if (isDark) 0.08f else 0.05f),
-                        topLeft = Offset(0f, h * 0.72f),
-                        size = Size(w, h * 0.28f),
-                    )
-                    drawLine(
-                        color = tone.copy(alpha = if (isDark) 0.18f else 0.10f),
-                        start = Offset(0f, h * 0.72f),
-                        end = Offset(w, h * 0.72f),
-                        strokeWidth = 1.dp.toPx(),
-                    )
                 }
                 AppVisualStyle.INKLET -> {
                     // Hand-drawn sweeping calligraphic ink arcs + playful dots
@@ -665,7 +633,6 @@ fun WaterBubbleSongMenuOverlay(
     val shellShape =
         when (style) {
             AppVisualStyle.LIQUID_GLASS -> RoundedCornerShape(30.dp)
-            AppVisualStyle.BLUR_THEME -> RoundedCornerShape(28.dp)
             else -> RoundedCornerShape(28.dp)
         }
     val fallbackBg =

@@ -125,7 +125,7 @@ fun NowPlayingScreen(
     val style = LocalAppVisualStyle.current
     val isM3 = style == AppVisualStyle.MATERIAL3
     val isLiquid = style == AppVisualStyle.LIQUID_GLASS
-    val isBlur = style == AppVisualStyle.BLUR_THEME
+    val isBlur = false
     val playerLiquidState = if (isLiquid) rememberLayerBackdrop() else null
 
     if (isM3 && song != null) {
@@ -577,7 +577,7 @@ fun QueueScreen(
     val view = LocalView.current
     val visualStyle = LocalAppVisualStyle.current
     val isLiquid = visualStyle == AppVisualStyle.LIQUID_GLASS
-    val isBlur = visualStyle == AppVisualStyle.BLUR_THEME
+    val isBlur = false
     val queueLiquidState = if (isLiquid) rememberLayerBackdrop() else null
     val rowStepPx = remember(density) { with(density) { 68.dp.toPx() } }
     var draggingIndex by remember { mutableIntStateOf(-1) }

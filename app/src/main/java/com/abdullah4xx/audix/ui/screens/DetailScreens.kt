@@ -121,7 +121,7 @@ fun DetailRouteScreen(
                         )
                     },
                 ) { topPad ->
-                    val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+                    val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topPad, bottom = blurBottomPad),
@@ -275,7 +275,7 @@ fun DetailRouteScreen(
                         )
                     },
                 ) { topPad ->
-                    val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+                    val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topPad, bottom = blurBottomPad),
@@ -370,7 +370,7 @@ fun DetailRouteScreen(
                             modifier = Modifier.fillMaxSize().padding(top = topPad),
                         )
                     } else {
-                        val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+                        val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topPad, bottom = blurBottomPad),
@@ -429,6 +429,8 @@ fun DetailRouteScreen(
                             library.songs.sortedByDescending { it.dateAddedSec }.take(50)
                         SmartPlaylistType.FAVORITES ->
                             library.songs.filter { it.id in favoriteIds }
+                        SmartPlaylistType.RECITATIONS ->
+                            library.songs.filter { com.abdullah4xx.audix.playback.QuranRecitationGuard.isProtectedRecitation(it) }
                     }
                 }
             val title =
@@ -437,6 +439,7 @@ fun DetailRouteScreen(
                     SmartPlaylistType.MOST_PLAYED -> stringResource(R.string.lbl_most_played)
                     SmartPlaylistType.RECENTLY_ADDED -> stringResource(R.string.lbl_recently_added)
                     SmartPlaylistType.FAVORITES -> stringResource(R.string.lbl_favorites)
+                    SmartPlaylistType.RECITATIONS -> stringResource(R.string.lbl_recitations)
                 }
             val emptyTitle =
                 when (route.type) {
@@ -444,6 +447,7 @@ fun DetailRouteScreen(
                     SmartPlaylistType.MOST_PLAYED -> stringResource(R.string.empty_most_played_title)
                     SmartPlaylistType.RECENTLY_ADDED -> stringResource(R.string.empty_songs_title)
                     SmartPlaylistType.FAVORITES -> stringResource(R.string.empty_favorites_title)
+                    SmartPlaylistType.RECITATIONS -> stringResource(R.string.empty_recitations_title)
                 }
             val emptyDesc =
                 when (route.type) {
@@ -451,6 +455,7 @@ fun DetailRouteScreen(
                     SmartPlaylistType.MOST_PLAYED -> stringResource(R.string.empty_most_played_desc)
                     SmartPlaylistType.RECENTLY_ADDED -> stringResource(R.string.empty_songs_desc)
                     SmartPlaylistType.FAVORITES -> stringResource(R.string.empty_favorites_desc)
+                    SmartPlaylistType.RECITATIONS -> stringResource(R.string.empty_recitations_desc)
                 }
             val showClearHistory =
                 (route.type == SmartPlaylistType.RECENTLY_PLAYED || route.type == SmartPlaylistType.MOST_PLAYED) &&
@@ -488,7 +493,7 @@ fun DetailRouteScreen(
                         modifier = Modifier.fillMaxSize().padding(top = topPad),
                     )
                 } else {
-                    val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+                    val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topPad, bottom = blurBottomPad),
@@ -576,7 +581,7 @@ private fun AlbumDetailContent(
             )
         },
     ) { topPad ->
-        val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+        val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topPad, bottom = blurBottomPad),

@@ -3,6 +3,8 @@ package com.abdullah4xx.audix.ui.screens
 import android.content.Intent
 import android.media.audiofx.AudioEffect
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -11,12 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abdullah4xx.audix.R
+import com.abdullah4xx.audix.data.AudixBackupStore
 import com.abdullah4xx.audix.data.AuxioSettings
 import com.abdullah4xx.audix.data.formatDuration
 import com.abdullah4xx.audix.ui.ActiveSheet
@@ -25,6 +29,7 @@ import com.abdullah4xx.audix.ui.components.AuxioTopBar
 import com.abdullah4xx.audix.ui.components.eqPresetLabelRes
 import com.abdullah4xx.audix.ui.theme.AppVisualStyle
 import com.abdullah4xx.audix.ui.theme.AuxioSpace
+import kotlinx.coroutines.launch
 import com.abdullah4xx.audix.ui.theme.BlurFloatingTopBarScaffold
 import com.abdullah4xx.audix.ui.theme.LocalAppVisualStyle
 import java.util.Locale
@@ -52,7 +57,7 @@ internal fun AudioSettingsPage(
     ) { topPad ->
         val visualStyle = LocalAppVisualStyle.current
         val blurBottomPad =
-            if (visualStyle == AppVisualStyle.BLUR_THEME || visualStyle == AppVisualStyle.LIQUID_GLASS) 128.dp
+            if (visualStyle == AppVisualStyle.LIQUID_GLASS) 128.dp
             else AuxioSpace.md
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -246,7 +251,7 @@ internal fun MusicSettingsPage(
     ) { topPad ->
         val visualStyle = LocalAppVisualStyle.current
         val blurBottomPad =
-            if (visualStyle == AppVisualStyle.BLUR_THEME || visualStyle == AppVisualStyle.LIQUID_GLASS) 128.dp
+            if (visualStyle == AppVisualStyle.LIQUID_GLASS) 128.dp
             else AuxioSpace.md
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -291,6 +296,18 @@ internal fun MusicSettingsPage(
                     },
                     testTag = "setting_exclude_non_music",
                     seed = 2030,
+                )
+            }
+            item(key = "hide_call_recordings") {
+                SettingToggleRow(
+                    title = stringResource(R.string.set_hide_call_recordings),
+                    subtitle = stringResource(R.string.set_hide_call_recordings_desc),
+                    checked = settings.hideCallRecordings,
+                    onCheckedChange = { checked ->
+                        viewModel.updateSettings { it.copy(hideCallRecordings = checked) }
+                    },
+                    testTag = "setting_hide_call_recordings",
+                    seed = 2036,
                 )
             }
             item(key = "min_track_duration") {
@@ -349,6 +366,63 @@ internal fun MusicSettingsPage(
                     onClick = { viewModel.scanLibrary() },
                     testTag = "setting_rescan",
                     seed = 2033,
+                )
+            }
+            item(key = "sec_backup") {
+                Spacer(modifier = Modifier.height(AuxioSpace.xs))
+                SettingSectionHeader(title = stringResource(R.string.set_sec_backup))
+            }
+            item(key = "backup_export") {
+                val context = LocalContext.current
+                val scope = rememberCoroutineScope()
+                val savedMsg = stringResource(R.string.msg_backup_saved)
+                val failMsg = stringResource(R.string.msg_backup_failed)
+                val exportLauncher =
+                    rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.CreateDocument("application/json"),
+                    ) { uri ->
+                        if (uri != null) {
+                            scope.launch {
+                                val ok = AudixBackupStore.writeToUri(context, uri, viewModel.buildBackupData())
+                                Toast.makeText(context, if (ok) savedMsg else failMsg, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                SettingActionRow(
+                    title = stringResource(R.string.set_backup_export),
+                    subtitle = stringResource(R.string.set_backup_export_desc),
+                    onClick = { exportLauncher.launch("audix-backup.json") },
+                    testTag = "setting_backup_export",
+                    seed = 2040,
+                )
+            }
+            item(key = "backup_restore") {
+                val context = LocalContext.current
+                val scope = rememberCoroutineScope()
+                val restoredMsg = stringResource(R.string.msg_backup_restored)
+                val failMsg = stringResource(R.string.msg_backup_failed)
+                val restoreLauncher =
+                    rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.OpenDocument(),
+                    ) { uri ->
+                        if (uri != null) {
+                            scope.launch {
+                                val data = AudixBackupStore.readFromUri(context, uri, settings)
+                                if (data != null) {
+                                    viewModel.restoreBackup(data)
+                                    Toast.makeText(context, restoredMsg, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, failMsg, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    }
+                SettingActionRow(
+                    title = stringResource(R.string.set_backup_restore),
+                    subtitle = stringResource(R.string.set_backup_restore_desc),
+                    onClick = { restoreLauncher.launch(arrayOf("application/json", "text/plain")) },
+                    testTag = "setting_backup_restore",
+                    seed = 2041,
                 )
             }
         }

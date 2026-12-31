@@ -31,7 +31,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.abdullah4xx.audix.data.AudioDownloadManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -138,6 +142,11 @@ fun SettingsScreen(
                     onBack = { viewModel.openSettingsCategory(SettingsCategory.HUB) },
                 )
 
+            SettingsCategory.DOWNLOADS ->
+                DownloadsSettingsPage(
+                    onBack = { viewModel.openSettingsCategory(SettingsCategory.HUB) },
+                )
+
             SettingsCategory.ABOUT ->
                 AboutSettingsPage(
                     onBack = { viewModel.openSettingsCategory(SettingsCategory.HUB) },
@@ -156,6 +165,15 @@ private fun SettingsHub(
     onOpenLanguage: () -> Unit,
 ) {
     val context = LocalContext.current
+    LaunchedEffect(Unit) { AudioDownloadManager.ensureLoaded(context) }
+    val downloadTasks by AudioDownloadManager.tasks.collectAsStateWithLifecycle()
+    val activeDownloads = downloadTasks.count { it.isActive }
+    val downloadsBadge =
+        when {
+            activeDownloads > 0 -> stringResource(R.string.fmt_dl_active, activeDownloads)
+            downloadTasks.isNotEmpty() -> stringResource(R.string.fmt_dl_count, downloadTasks.size)
+            else -> null
+        }
     val activeLanguage = remember(settings.appLanguage) { AppLanguageManager.getSavedLanguage(context) }
     val languageBadge =
         when (activeLanguage) {
@@ -166,7 +184,6 @@ private fun SettingsHub(
     val styleBadge =
         when (settings.visualStyle) {
             AppVisualStyle.LIQUID_GLASS -> stringResource(R.string.set_style_liquid)
-            AppVisualStyle.BLUR_THEME -> stringResource(R.string.set_style_blur)
             AppVisualStyle.MATERIAL3 -> stringResource(R.string.set_style_m3)
             AppVisualStyle.INKLET -> stringResource(R.string.set_style_inklet)
         }
@@ -189,7 +206,7 @@ private fun SettingsHub(
     ) { topPad ->
         val visualStyle = LocalAppVisualStyle.current
         val blurBottomPad =
-            if (visualStyle == AppVisualStyle.BLUR_THEME || visualStyle == AppVisualStyle.LIQUID_GLASS) 128.dp
+            if (visualStyle == AppVisualStyle.LIQUID_GLASS) 128.dp
             else AuxioSpace.lg
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -241,11 +258,24 @@ private fun SettingsHub(
                     modifier = Modifier.creativeItemEntrance(3),
                 )
             }
+            item(key = "cat_downloads") {
+                CategoryHubCard(
+                    title = stringResource(R.string.dl_page_title),
+                    subtitle = stringResource(R.string.dl_hub_subtitle),
+                    badge = downloadsBadge,
+                    icon = AuxioIcon.MusicNote,
+                    accent = MaterialTheme.colorScheme.primary,
+                    onClick = { onSelectCategory(SettingsCategory.DOWNLOADS) },
+                    testTag = "settings_cat_downloads",
+                    seed = 2107,
+                    modifier = Modifier.creativeItemEntrance(4),
+                )
+            }
             item(key = "sec_app") {
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingSectionHeader(
                     title = stringResource(R.string.set_sec_app),
-                    modifier = Modifier.creativeItemEntrance(4),
+                    modifier = Modifier.creativeItemEntrance(5),
                 )
             }
             item(key = "cat_language") {

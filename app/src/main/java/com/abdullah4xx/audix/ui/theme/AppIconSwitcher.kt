@@ -15,7 +15,7 @@ object AppIconSwitcher {
     private const val INK_DARK_ALIAS = "com.abdullah4xx.audix.MainActivityDark"
     private const val M3_ALIAS = "com.abdullah4xx.audix.MainActivityM3"
     private const val LIQUID_ALIAS = "com.abdullah4xx.audix.MainActivityLiquid"
-    private const val BLUR_ALIAS = "com.abdullah4xx.audix.MainActivityBlur"
+    private const val LEGACY_BLUR_ALIAS = "com.abdullah4xx.audix.MainActivityBlur"
 
     private val allAliases =
         listOf(
@@ -23,7 +23,7 @@ object AppIconSwitcher {
             INK_DARK_ALIAS,
             M3_ALIAS,
             LIQUID_ALIAS,
-            BLUR_ALIAS,
+            LEGACY_BLUR_ALIAS,
         )
 
     @DrawableRes
@@ -37,7 +37,6 @@ object AppIconSwitcher {
                 else R.drawable.auxio_ink_icon_art_1798451257212
             AppVisualStyle.MATERIAL3 -> R.drawable.auxio_icon_m3_1798527562977
             AppVisualStyle.LIQUID_GLASS -> R.drawable.auxio_icon_liquid_1798527564076
-            AppVisualStyle.BLUR_THEME -> R.drawable.auxio_icon_blur_1798527564348
         }
 
     fun applyAppIcon(
@@ -51,7 +50,6 @@ object AppIconSwitcher {
                 AppVisualStyle.INKLET -> if (useDarkIcon) INK_DARK_ALIAS else INK_LIGHT_ALIAS
                 AppVisualStyle.MATERIAL3 -> M3_ALIAS
                 AppVisualStyle.LIQUID_GLASS -> LIQUID_ALIAS
-                AppVisualStyle.BLUR_THEME -> BLUR_ALIAS
             }
 
         val targetComponent = ComponentName(context, targetAlias)

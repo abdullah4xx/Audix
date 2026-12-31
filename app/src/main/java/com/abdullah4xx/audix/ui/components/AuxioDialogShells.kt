@@ -68,7 +68,7 @@ internal fun InkDialogShell(
 ) {
     val style = LocalAppVisualStyle.current
     val isLiquid = style == AppVisualStyle.LIQUID_GLASS
-    val isBlur = style == AppVisualStyle.BLUR_THEME
+    val isBlur = false
 
     if (isBlur) {
         BackHandler(onBack = onDismiss)
@@ -231,12 +231,10 @@ internal fun SheetActionItem(
 ) {
     val style = LocalAppVisualStyle.current
     val d = LocalLiquidDarkProgress.current.coerceIn(0f, 1f)
-    if (style == AppVisualStyle.BLUR_THEME || style == AppVisualStyle.LIQUID_GLASS) {
+    if (style == AppVisualStyle.LIQUID_GLASS) {
         val view = LocalView.current
         val itemShape = remember { RoundedCornerShape(16.dp) }
-        val hasOuterBackdrop =
-            if (style == AppVisualStyle.BLUR_THEME) LocalBlurHazeState.current != null
-            else LocalLiquidState.current != null
+        val hasOuterBackdrop = LocalLiquidState.current != null
         val fillColor = lerp(Color.White.copy(alpha = 0.48f), Color.White.copy(alpha = 0.09f), d)
         val borderColor = lerp(Color.White.copy(alpha = 0.68f), Color.White.copy(alpha = 0.14f), d)
         Box(
@@ -249,8 +247,6 @@ internal fun SheetActionItem(
                                 .clip(itemShape)
                                 .background(fillColor)
                                 .border(0.8.dp, borderColor, itemShape)
-                        } else if (style == AppVisualStyle.BLUR_THEME) {
-                            Modifier.blurGlassSurface(shape = itemShape, tier = BlurSurfaceTier.CARD)
                         } else {
                             Modifier.liquidGlass(shape = itemShape, preset = LiquidGlassPreset.CARD)
                         },
@@ -259,8 +255,7 @@ internal fun SheetActionItem(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {
-                            if (style == AppVisualStyle.BLUR_THEME) BlurHaptics.tap(view)
-                            else LiquidGlassHaptics.tap(view)
+                            LiquidGlassHaptics.tap(view)
                             onClick()
                         },
                     ),

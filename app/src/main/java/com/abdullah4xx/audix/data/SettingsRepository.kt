@@ -39,15 +39,17 @@ class SettingsRepository(private val context: Context) {
         val themeMode = ThemeMode.entries.find { it.name == themeName } ?: ThemeMode.DARK
         val visualStyle =
             when (styleName) {
-                "NOTHING_OS" -> AppVisualStyle.BLUR_THEME
-                else -> AppVisualStyle.entries.find { it.name == styleName } ?: AppVisualStyle.BLUR_THEME
+                "NOTHING_OS", "BLUR_THEME" -> AppVisualStyle.MATERIAL3
+                else -> AppVisualStyle.entries.find { it.name == styleName } ?: AppVisualStyle.MATERIAL3
             }
+        val m3AccentKey = installPrefs.getString("snap_m3_accent", "dynamic") ?: "dynamic"
         return AuxioSettings(
             themeMode = themeMode,
             visualStyle = visualStyle,
             reduceMotion = reduceMotion,
             roundCovers = roundCovers,
             onboardingCompleted = onboarding,
+            m3AccentKey = m3AccentKey,
         )
     }
 
@@ -57,6 +59,7 @@ class SettingsRepository(private val context: Context) {
             .putString("snap_visual_style", settings.visualStyle.name)
             .putBoolean("snap_reduce_motion", settings.reduceMotion)
             .putBoolean("snap_round_covers", settings.roundCovers)
+            .putString("snap_m3_accent", settings.m3AccentKey)
             .apply()
     }
 
@@ -67,6 +70,7 @@ class SettingsRepository(private val context: Context) {
         val HIDE_COLLABORATORS = booleanPreferencesKey("hide_collaborators")
         val INTELLIGENT_SORTING = booleanPreferencesKey("intelligent_sorting")
         val EXCLUDE_NON_MUSIC = booleanPreferencesKey("exclude_non_music")
+        val HIDE_CALL_RECORDINGS = booleanPreferencesKey("hide_call_recordings")
         val MIN_TRACK_DURATION_SEC = intPreferencesKey("min_track_duration_sec")
         val EXCLUDED_FOLDER_PATHS = stringPreferencesKey("excluded_folder_paths")
         val KEEP_SHUFFLE = booleanPreferencesKey("keep_shuffle")
@@ -95,6 +99,7 @@ class SettingsRepository(private val context: Context) {
         val CUSTOM_WALLPAPER_DIM = floatPreferencesKey("custom_wallpaper_dim")
         val CUSTOM_WALLPAPER_ENABLED = booleanPreferencesKey("custom_wallpaper_enabled")
         val CUSTOM_WALLPAPER_ALL_THEMES = booleanPreferencesKey("custom_wallpaper_all_themes")
+        val M3_ACCENT_KEY = stringPreferencesKey("m3_accent_key")
     }
 
     private fun resolveWallpaperPreference(prefs: Preferences): String =
@@ -139,18 +144,19 @@ class SettingsRepository(private val context: Context) {
 
     private fun buildFromPrefs(prefs: Preferences): AuxioSettings {
         val themeName = prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.name
-        val styleName = prefs[Keys.VISUAL_STYLE] ?: AppVisualStyle.BLUR_THEME.name
+        val styleName = prefs[Keys.VISUAL_STYLE] ?: AppVisualStyle.MATERIAL3.name
         val excludeNonMusic = prefs[Keys.EXCLUDE_NON_MUSIC] ?: true
         val minDur = prefs[Keys.MIN_TRACK_DURATION_SEC] ?: if (excludeNonMusic) 15 else 0
         return AuxioSettings(
             themeMode = ThemeMode.entries.find { it.name == themeName } ?: ThemeMode.DARK,
             visualStyle =
-                if (styleName == "NOTHING_OS") AppVisualStyle.BLUR_THEME
-                else AppVisualStyle.entries.find { it.name == styleName } ?: AppVisualStyle.BLUR_THEME,
+                if (styleName == "NOTHING_OS" || styleName == "BLUR_THEME") AppVisualStyle.MATERIAL3
+                else AppVisualStyle.entries.find { it.name == styleName } ?: AppVisualStyle.MATERIAL3,
             roundCovers = prefs[Keys.ROUND_COVERS] ?: false,
             hideCollaborators = prefs[Keys.HIDE_COLLABORATORS] ?: false,
             intelligentSorting = prefs[Keys.INTELLIGENT_SORTING] ?: true,
             excludeNonMusic = excludeNonMusic,
+            hideCallRecordings = prefs[Keys.HIDE_CALL_RECORDINGS] ?: true,
             minTrackDurationSec = minDur.coerceIn(0, 300),
             excludedFolderPaths = parseExcludedFolders(prefs[Keys.EXCLUDED_FOLDER_PATHS]),
             keepShuffle = prefs[Keys.KEEP_SHUFFLE] ?: true,
@@ -182,6 +188,7 @@ class SettingsRepository(private val context: Context) {
             customWallpaperDim = (prefs[Keys.CUSTOM_WALLPAPER_DIM] ?: 0.25f).coerceIn(0f, 0.78f),
             customWallpaperEnabled = prefs[Keys.CUSTOM_WALLPAPER_ENABLED] ?: true,
             customWallpaperAllThemes = prefs[Keys.CUSTOM_WALLPAPER_ALL_THEMES] ?: true,
+            m3AccentKey = prefs[Keys.M3_ACCENT_KEY] ?: "dynamic",
         )
     }
 
@@ -202,6 +209,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.HIDE_COLLABORATORS] = next.hideCollaborators
             prefs[Keys.INTELLIGENT_SORTING] = next.intelligentSorting
             prefs[Keys.EXCLUDE_NON_MUSIC] = next.excludeNonMusic
+            prefs[Keys.HIDE_CALL_RECORDINGS] = next.hideCallRecordings
             prefs[Keys.MIN_TRACK_DURATION_SEC] = next.minTrackDurationSec.coerceIn(0, 300)
             prefs[Keys.EXCLUDED_FOLDER_PATHS] =
                 next.excludedFolderPaths.map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
@@ -234,6 +242,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.CUSTOM_WALLPAPER_DIM] = next.customWallpaperDim.coerceIn(0f, 0.78f)
             prefs[Keys.CUSTOM_WALLPAPER_ENABLED] = next.customWallpaperEnabled
             prefs[Keys.CUSTOM_WALLPAPER_ALL_THEMES] = next.customWallpaperAllThemes
+            prefs[Keys.M3_ACCENT_KEY] = next.m3AccentKey
             saveAppearanceSnapshot(next)
         }
     }

@@ -108,12 +108,6 @@ fun Modifier.adaptiveSurface(
 ): Modifier {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            this.blurGlassSurface(
-                shape = RoundedCornerShape(cornerRadius),
-                tier = BlurSurfaceTier.CARD,
-            )
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             this.liquidGlass(
                 shape = RoundedCornerShape(cornerRadius),
@@ -150,9 +144,6 @@ fun Modifier.adaptiveBorder(
     seed: Int? = null,
 ): Modifier {
     return when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            this.border(0.8.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(cornerRadius))
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             this.border(0.8.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f), RoundedCornerShape(cornerRadius))
         }
@@ -194,17 +185,6 @@ fun AdaptiveButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurButton(
-                onClick = onClick,
-                modifier = modifier,
-                enabled = enabled,
-                variant = variant,
-                cornerRadius = cornerRadius,
-                contentPadding = contentPadding,
-                content = content,
-            )
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             LiquidGlassButton(
                 onClick = onClick,
@@ -308,15 +288,6 @@ fun AdaptiveCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurCard(
-                modifier = modifier,
-                cornerRadius = cornerRadius,
-                onClick = onClick,
-                enabled = enabled,
-                content = content,
-            )
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             LiquidGlassCard(
                 modifier = modifier,
@@ -428,9 +399,6 @@ fun AdaptiveBadge(
     seed: Int? = null,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurBadge(text = text, modifier = modifier, accentColor = color)
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             LiquidGlassBadge(text = text, modifier = modifier)
         }
@@ -469,14 +437,6 @@ fun AdaptiveCheckbox(
     seed: Int? = null,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurCheckbox(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = modifier,
-                enabled = enabled,
-            )
-        }
         AppVisualStyle.INKLET -> {
             RawInkletCheckbox(
                 checked = checked,
@@ -506,14 +466,6 @@ fun AdaptiveRadioButton(
     seed: Int? = null,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurRadioButton(
-                selected = selected,
-                onClick = onClick,
-                modifier = modifier,
-                enabled = enabled,
-            )
-        }
         AppVisualStyle.INKLET -> {
             RawInkletRadioButton(
                 selected = selected,
@@ -543,14 +495,6 @@ fun AdaptiveToggle(
     seed: Int? = null,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurSwitch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = modifier,
-                enabled = enabled,
-            )
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             LiquidGlassToggle(
                 checked = checked,
@@ -621,7 +565,6 @@ fun AdaptiveDivider(
     seed: Int? = null,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> BlurDivider(modifier = modifier, color = color)
         AppVisualStyle.INKLET -> RawInkletDivider(modifier = modifier, color = color, seed = seed)
         else -> HorizontalDivider(modifier = modifier, color = color.copy(alpha = 0.45f))
     }
@@ -640,15 +583,6 @@ fun AdaptiveIconButton(
     content: @Composable () -> Unit,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurIconButton(
-                onClick = onClick,
-                modifier = modifier,
-                enabled = enabled,
-                variant = variant,
-                content = content,
-            )
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             LiquidGlassIconButton(
                 onClick = onClick,
@@ -755,15 +689,6 @@ fun AdaptiveIconToggleButton(
     content: @Composable () -> Unit,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurIconToggleButton(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = modifier,
-                enabled = enabled,
-                content = content,
-            )
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             LiquidGlassIconToggleButton(
                 checked = checked,
@@ -857,17 +782,6 @@ fun AdaptiveFilterChip(
     seed: Int? = null,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurFilterChip(
-                selected = selected,
-                onClick = onClick,
-                label = label,
-                modifier = modifier,
-                enabled = enabled,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-            )
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             LiquidGlassFilterChip(
                 selected = selected,
@@ -983,16 +897,6 @@ fun AdaptiveSlider(
     seed: Int? = null,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurSlider(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = modifier,
-                enabled = enabled,
-                valueRange = valueRange,
-                onValueChangeFinished = onValueChangeFinished,
-            )
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             LiquidGlassSlider(
                 value = value,
@@ -1054,27 +958,6 @@ fun AdaptiveTextField(
     cornerRadius: Dp = 12.dp,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = modifier,
-                enabled = enabled,
-                readOnly = readOnly,
-                textStyle = textStyle,
-                label = label,
-                placeholder = placeholder,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                isError = isError,
-                singleLine = singleLine,
-                maxLines = maxLines,
-                visualTransformation = visualTransformation,
-                keyboardOptions = keyboardOptions,
-                keyboardActions = keyboardActions,
-                cornerRadius = cornerRadius,
-            )
-        }
         AppVisualStyle.LIQUID_GLASS -> {
             LiquidGlassTextField(
                 value = value,
@@ -1173,14 +1056,6 @@ fun AdaptiveLinearProgressIndicator(
     seed: Int? = null,
 ) {
     when (LocalAppVisualStyle.current) {
-        AppVisualStyle.BLUR_THEME -> {
-            BlurLinearProgressIndicator(
-                progress = progress,
-                modifier = modifier,
-                color = color,
-                trackColor = trackColor,
-            )
-        }
         AppVisualStyle.INKLET -> {
             RawInkletLinearProgressIndicator(
                 progress = progress,

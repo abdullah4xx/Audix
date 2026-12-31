@@ -120,7 +120,7 @@ fun UpdateExperienceCard(
     val isDark = d >= 0.5f
     val view = LocalView.current
 
-    val isBlur = style == AppVisualStyle.BLUR_THEME
+    val isBlur = false
     val isLiquid = style == AppVisualStyle.LIQUID_GLASS
     val isInk = style == AppVisualStyle.INKLET
 
@@ -628,7 +628,6 @@ fun UpdateExperienceCard(
                 AdaptiveButton(
                     onClick = {
                         when (style) {
-                            AppVisualStyle.BLUR_THEME -> BlurHaptics.tap(view)
                             AppVisualStyle.LIQUID_GLASS -> LiquidGlassHaptics.tap(view)
                             else -> Unit
                         }
@@ -679,7 +678,6 @@ fun UpdateExperienceCard(
                     AdaptiveButton(
                         onClick = {
                             when (style) {
-                                AppVisualStyle.BLUR_THEME -> BlurHaptics.tap(view)
                                 AppVisualStyle.LIQUID_GLASS -> LiquidGlassHaptics.tap(view)
                                 else -> Unit
                             }

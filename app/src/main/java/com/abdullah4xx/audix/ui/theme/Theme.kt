@@ -67,13 +67,13 @@ enum class AppVisualStyle {
     INKLET,
     MATERIAL3,
     LIQUID_GLASS,
-    BLUR_THEME,
 }
 
-val LocalAppVisualStyle = compositionLocalOf { AppVisualStyle.BLUR_THEME }
+val LocalAppVisualStyle = compositionLocalOf { AppVisualStyle.MATERIAL3 }
 val LocalAppReduceMotion = compositionLocalOf { false }
 val LocalCustomWallpaperPath = compositionLocalOf { "" }
 val LocalCustomWallpaperDim = compositionLocalOf { 0.25f }
+val LocalM3AccentKey = compositionLocalOf { M3AccentPalettes.KEY_DYNAMIC }
 
 private val AuxioShapes =
     Shapes(
@@ -139,13 +139,14 @@ private val DarkColors =
 @Composable
 fun AuxioInkTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
-    visualStyle: AppVisualStyle = AppVisualStyle.BLUR_THEME,
+    visualStyle: AppVisualStyle = AppVisualStyle.MATERIAL3,
     reduceMotion: Boolean = false,
     animateThemeChanges: Boolean = true,
     customWallpaperPath: String = "",
     customWallpaperDim: Float = 0.25f,
     customWallpaperEnabled: Boolean = true,
     customWallpaperAllThemes: Boolean = true,
+    m3AccentKey: String = M3AccentPalettes.KEY_DYNAMIC,
     holdBoil: () -> Boolean = { false },
     content: @Composable () -> Unit,
 ) {
@@ -158,31 +159,25 @@ fun AuxioInkTheme(
         }
     val isM3 = visualStyle == AppVisualStyle.MATERIAL3
     val isLiquid = visualStyle == AppVisualStyle.LIQUID_GLASS
-    val isBlur = visualStyle == AppVisualStyle.BLUR_THEME
-    val isCleanStyle = isM3 || isLiquid || isBlur
+    val isCleanStyle = isM3 || isLiquid
     val colors =
         when (visualStyle) {
-            AppVisualStyle.BLUR_THEME -> {
-                if (isDark) LiquidSilverDarkColors else LiquidSilverLightColors
-            }
             AppVisualStyle.LIQUID_GLASS -> {
                 if (isDark) LiquidGlassDarkColors else LiquidGlassLightColors
             }
-            AppVisualStyle.MATERIAL3 -> resolveM3ExpressiveColors(context, isDark)
+            AppVisualStyle.MATERIAL3 -> resolveM3ExpressiveColors(context, isDark, m3AccentKey)
             AppVisualStyle.INKLET -> {
                 if (isDark) DarkColors else LightColors
             }
         }
     val typography =
         when (visualStyle) {
-            AppVisualStyle.BLUR_THEME -> LiquidSilverTypography
             AppVisualStyle.LIQUID_GLASS -> LiquidGlassTypography
             AppVisualStyle.MATERIAL3 -> M3ExpressiveTypography
             AppVisualStyle.INKLET -> AuxioTypography
         }
     val shapes =
         when (visualStyle) {
-            AppVisualStyle.BLUR_THEME -> LiquidSilverShapes
             AppVisualStyle.LIQUID_GLASS -> LiquidGlassShapes
             AppVisualStyle.MATERIAL3 -> M3ExpressiveShapes
             AppVisualStyle.INKLET -> AuxioShapes
@@ -198,13 +193,9 @@ fun AuxioInkTheme(
         }
     }
 
-    val liquidState = if (isLiquid || isBlur) rememberLayerBackdrop() else null
-    val overlayLiquidState = if (isLiquid || isBlur) rememberLayerBackdrop() else null
-    val chromePhaseProvider = rememberContinuousChromePhase(active = isBlur && !reduceMotion)
-    val blurHazeState = if (isBlur) rememberHazeState() else null
-    val overlayBlurHazeState = if (isBlur) rememberHazeState() else null
-    val blurAmbientState = rememberBlurAmbientState(active = isBlur && !reduceMotion)
-    val lucideConfig = remember(isBlur) { LucideIconConfig(strokeWidth = if (isBlur) 1.65f else 1.75f) }
+    val liquidState = if (isLiquid) rememberLayerBackdrop() else null
+    val overlayLiquidState = if (isLiquid) rememberLayerBackdrop() else null
+    val lucideConfig = remember { LucideIconConfig(strokeWidth = 1.75f) }
     val shouldAnimateTheme = !reduceMotion && animateThemeChanges
     val animatedColors = animateAuxioColorScheme(target = colors, animate = shouldAnimateTheme)
     val liquidDarkProgress by
@@ -236,12 +227,13 @@ fun AuxioInkTheme(
         LocalAppReduceMotion provides reduceMotion,
         LocalCustomWallpaperPath provides effectiveWallpaperPath,
         LocalCustomWallpaperDim provides customWallpaperDim.coerceIn(0f, 0.78f),
+        LocalM3AccentKey provides m3AccentKey,
         LocalLiquidState provides liquidState,
         LocalOverlayLiquidState provides overlayLiquidState,
-        LocalLiquidChromePhase provides if (isBlur) chromePhaseProvider else null,
-        LocalBlurHazeState provides blurHazeState,
-        LocalOverlayBlurHazeState provides overlayBlurHazeState,
-        LocalBlurAmbientState provides if (isBlur) blurAmbientState else null,
+        LocalLiquidChromePhase provides null,
+        LocalBlurHazeState provides null,
+        LocalOverlayBlurHazeState provides null,
+        LocalBlurAmbientState provides null,
         LocalLiquidDarkProgress provides liquidDarkProgress,
         LocalLucideIconConfig provides lucideConfig,
     ) {
@@ -348,9 +340,8 @@ internal fun resolveEffectiveWallpaperPath(
     allThemes: Boolean,
 ): String {
     if (!enabled || wallpaperPath.isBlank()) return ""
-    val isGlassOrBlur =
-        visualStyle == AppVisualStyle.BLUR_THEME || visualStyle == AppVisualStyle.LIQUID_GLASS
-    return if (allThemes || isGlassOrBlur) wallpaperPath else ""
+    val isGlass = visualStyle == AppVisualStyle.LIQUID_GLASS
+    return if (allThemes || isGlass) wallpaperPath else ""
 }
 
 private fun Context.findActivity(): Activity? {

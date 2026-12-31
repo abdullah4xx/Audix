@@ -1097,8 +1097,8 @@ private fun lerp(start: Float, stop: Float, fraction: Float): Float =
     start + (stop - start) * fraction
 
 /**
- * Floats [topBar] above scrollable [content] in [AppVisualStyle.BLUR_THEME] so items scroll directly
- * behind the frosted header and are Gaussian-blurred via Haze; preserves standard Column flow for all other styles.
+ * Floats [topBar] above scrollable [content] in [AppVisualStyle.LIQUID_GLASS]; preserves standard
+ * Column flow for Material 3 and Inklet.
  */
 @Composable
 fun BlurFloatingTopBarScaffold(
@@ -1115,44 +1115,10 @@ fun BlurFloatingTopBarScaffold(
         )
         return
     }
-    if (style != AppVisualStyle.BLUR_THEME) {
-        Column(modifier = modifier.fillMaxSize()) {
-            topBar(null)
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                content(0.dp)
-            }
-        }
-        return
-    }
-    val contentHazeState = rememberHazeState()
-    val blurAmbientState = LocalBlurAmbientState.current
-    val density = LocalDensity.current
-    var headerHeightPx by remember { mutableIntStateOf(0) }
-    val headerHeightDp = with(density) { headerHeightPx.toDp() }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .hazeSource(contentHazeState),
-        ) {
-            BlurAmbientBackdrop(
-                ambientState = blurAmbientState,
-                modifier = Modifier.fillMaxSize(),
-            )
-            content(headerHeightDp)
-        }
-        CompositionLocalProvider(LocalBlurHazeState provides contentHazeState) {
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .onGloballyPositioned { headerHeightPx = it.size.height },
-            ) {
-                topBar(contentHazeState)
-            }
+    Column(modifier = modifier.fillMaxSize()) {
+        topBar(null)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            content(0.dp)
         }
     }
 }

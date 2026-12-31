@@ -114,7 +114,7 @@ fun AudioDevicesScreen(
     var heroPulse by remember(focusedDevice?.address) { mutableFloatStateOf(0f) }
 
     val content: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { topPad ->
-        val blurBottomPad = if (visualStyle == AppVisualStyle.BLUR_THEME || visualStyle == AppVisualStyle.LIQUID_GLASS) 128.dp else 96.dp
+        val blurBottomPad = if (visualStyle == AppVisualStyle.LIQUID_GLASS) 128.dp else 96.dp
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

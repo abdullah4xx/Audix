@@ -53,9 +53,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -127,7 +129,7 @@ fun LibraryScreen(
     val visibleTabs = settings.visibleTabs.ifEmpty { LibraryTab.entries }
     val visualStyle = LocalAppVisualStyle.current
     val isLiquid = visualStyle == AppVisualStyle.LIQUID_GLASS
-    val isBlur = visualStyle == AppVisualStyle.BLUR_THEME
+    val isBlur = false
 
     if (isBlur) {
         val libraryHazeState = rememberHazeState()
@@ -542,7 +544,7 @@ private fun LibraryTabContent(
     val reduceMotion = LocalAppReduceMotion.current
     val style = LocalAppVisualStyle.current
     val isLiquid = style == AppVisualStyle.LIQUID_GLASS
-    val isBlur = style == AppVisualStyle.BLUR_THEME
+    val isBlur = false
     val emptyBottomPad = if (isBlur || isLiquid) 128.dp else 0.dp
     AnimatedContent(
         targetState = tab,
@@ -584,20 +586,141 @@ private fun LibraryTabContent(
                     }
                 }
             if (baseSongs.isEmpty()) {
-                InkStateMessage(
-                    title = stringResource(R.string.empty_songs_title),
-                    description = stringResource(R.string.empty_songs_desc),
-                    actionLabel = stringResource(R.string.lbl_retry),
-                    onAction = { viewModel.scanLibrary() },
-                    modifier = Modifier.fillMaxSize().padding(top = topExtraPadding, bottom = emptyBottomPad),
-                )
+                val context = LocalContext.current
+                val noLinkMsg = stringResource(R.string.msg_no_link_clipboard)
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = AuxioSpace.lg)
+                            .padding(top = topExtraPadding, bottom = emptyBottomPad),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    InkStateMessage(
+                        title = stringResource(R.string.empty_songs_title),
+                        description = stringResource(R.string.empty_songs_desc),
+                    )
+                    Spacer(modifier = Modifier.height(AuxioSpace.sm))
+                    AuxioButtonInkScope {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            InkletButton(
+                                onClick = { viewModel.scanLibrary() },
+                                variant = InkletVariant.Outline,
+                                cornerRadius = AuxioRadius.md,
+                                modifier = Modifier.testTag("empty_rescan_button"),
+                                seed = 430,
+                            ) {
+                                AuxioThemedIcon(
+                                    icon = AuxioIcon.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.size(AuxioSpace.xs))
+                                Text(stringResource(R.string.lbl_retry), maxLines = 1)
+                            }
+                            InkletButton(
+                                onClick = {
+                                    val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                                    val clipText = cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                                    val extracted = com.abdullah4xx.audix.data.SharedLinkParser.extractFirstSafeUrl(clipText)
+                                    if (extracted != null) {
+                                        viewModel.openShareLink(extracted)
+                                    } else {
+                                        android.widget.Toast.makeText(context, noLinkMsg, android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                variant = InkletVariant.Solid,
+                                cornerRadius = AuxioRadius.md,
+                                modifier = Modifier.testTag("empty_paste_link_button"),
+                                seed = 431,
+                            ) {
+                                AuxioThemedIcon(
+                                    icon = AuxioIcon.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.size(AuxioSpace.xs))
+                                Text(stringResource(R.string.lbl_paste_link), maxLines = 1)
+                            }
+                        }
+                    }
+                }
             } else {
-                val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+                val recentThree by
+                    remember(historyEntries, library.songs) {
+                        derivedStateOf {
+                            val map = library.songs.associateBy { it.id }
+                            historyEntries
+                                .sortedByDescending { it.lastPlayedAtMs }
+                                .mapNotNull { map[it.songId] }
+                                .distinctBy { it.id }
+                                .take(3)
+                        }
+                    }
+                val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
                     verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                 ) {
+                    if (!showFavoritesOnly && recentThree.isNotEmpty()) {
+                        item(key = "recent_three_strip") {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = AuxioSpace.xs),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.lbl_recently_played),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 2.dp),
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(AuxioSpace.xs),
+                                ) {
+                                    recentThree.forEachIndexed { idx, recentSong ->
+                                        InkletCard(
+                                            onClick = { viewModel.playSongs(recentThree, idx, shuffle = false) },
+                                            containerColor = MaterialTheme.colorScheme.surface,
+                                            ink = MaterialTheme.colorScheme.outlineVariant,
+                                            cornerRadius = AuxioRadius.md,
+                                            seed = 450 + idx,
+                                            modifier = Modifier.weight(1f).testTag("recent_quick_${recentSong.id}"),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                InkCoverArt(
+                                                    uri = recentSong.albumArtUri,
+                                                    contentDescription = recentSong.title,
+                                                    seed = 450 + idx,
+                                                    round = settings.roundCovers,
+                                                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                                    cornerRadius = AuxioRadius.sm,
+                                                )
+                                                Text(
+                                                    text = recentSong.title,
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    repeat((3 - recentThree.size).coerceAtLeast(0)) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
                     item(key = "songs_header_actions") {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(bottom = AuxioSpace.xs),
@@ -687,7 +810,7 @@ private fun LibraryTabContent(
                     modifier = Modifier.fillMaxSize().padding(top = topExtraPadding, bottom = emptyBottomPad),
                 )
             } else {
-                val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+                val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 156.dp),
                     modifier = Modifier.fillMaxSize(),
@@ -722,7 +845,7 @@ private fun LibraryTabContent(
                     modifier = Modifier.fillMaxSize().padding(top = topExtraPadding, bottom = emptyBottomPad),
                 )
             } else {
-                val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+                val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
@@ -755,7 +878,7 @@ private fun LibraryTabContent(
                     modifier = Modifier.fillMaxSize().padding(top = topExtraPadding, bottom = emptyBottomPad),
                 )
             } else {
-                val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+                val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
@@ -787,7 +910,7 @@ private fun LibraryTabContent(
                     modifier = Modifier.fillMaxSize().padding(top = topExtraPadding, bottom = emptyBottomPad),
                 )
             } else {
-                val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+                val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
@@ -818,7 +941,11 @@ private fun LibraryTabContent(
             val mostPlayedCount = remember(historyEntries, songIdSet) { historyEntries.count { it.playCount > 0 && it.songId in songIdSet }.coerceAtMost(50) }
             val recentAddedCount = remember(library.songs) { library.songs.size.coerceAtMost(50) }
             val favCount = remember(favoriteIds, songIdSet) { favoriteIds.count { it in songIdSet } }
-            val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.BLUR_THEME || LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
+            val recitationsCount =
+                remember(library.songs) {
+                    library.songs.count { com.abdullah4xx.audix.playback.QuranRecitationGuard.isProtectedRecitation(it) }
+                }
+            val blurBottomPad = if (LocalAppVisualStyle.current == AppVisualStyle.LIQUID_GLASS) 128.dp else AuxioSpace.md
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
@@ -887,6 +1014,21 @@ private fun LibraryTabContent(
                                 viewModel.openDetail(DetailRoute.SmartPlaylistDetail(SmartPlaylistType.FAVORITES))
                             },
                             modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                if (recitationsCount > 0) {
+                    item(key = "smart_lists_recitations") {
+                        SmartListTile(
+                            title = stringResource(R.string.lbl_recitations),
+                            count = recitationsCount,
+                            icon = AuxioIcon.MusicNote,
+                            seed = 515,
+                            testTag = "smart_playlist_${SmartPlaylistType.RECITATIONS.key}",
+                            onClick = {
+                                viewModel.openDetail(DetailRoute.SmartPlaylistDetail(SmartPlaylistType.RECITATIONS))
+                            },
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }

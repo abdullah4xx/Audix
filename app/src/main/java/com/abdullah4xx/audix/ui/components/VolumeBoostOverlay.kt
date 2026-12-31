@@ -124,8 +124,7 @@ private val AccelerateExitEasing = AuxioMotion.AccelerateExit
  * - Area-Conserving Squash & Stretch + Boundary Anticipation Kick on 0% / 300% limits.
  * - Multi-layer Follow-Through: Lead spring fill + lagging kinetic energy ribbon + staggered
  *   harmonic equalizer micro-bars that ripple both when rising AND dropping.
- * - Strictly monochrome (White / Gray / Black) in [AppVisualStyle.BLUR_THEME]; radiant amber-to-plasma
- *   boost spectrum in all other themes.
+ * - Radiant amber-to-plasma boost spectrum matching the active visual theme.
  */
 @Composable
 fun VolumeBoostOverlay(
@@ -138,7 +137,7 @@ fun VolumeBoostOverlay(
     modifier: Modifier = Modifier,
 ) {
     val style = LocalAppVisualStyle.current
-    val isBlur = style == AppVisualStyle.BLUR_THEME
+    val isBlur = false
     val isLiquid = style == AppVisualStyle.LIQUID_GLASS
     val isM3 = style == AppVisualStyle.MATERIAL3
     val overlayBlurHazeState = LocalOverlayBlurHazeState.current

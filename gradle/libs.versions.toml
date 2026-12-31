@@ -48,6 +48,7 @@ lucideCompose = "1.16.0"
 materialSymbolsRounded = "2.2.0"
 haze = "2.2.0"
 phosphorIcons = "1.0.5"
+youtubedlAndroid = "0.18.1"
 
 
 [libraries]
@@ -114,6 +115,8 @@ haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
 haze-blur = { group = "dev.chrisbanes.haze", name = "haze-blur", version.ref = "haze" }
 haze-blur-materials = { group = "dev.chrisbanes.haze", name = "haze-blur-materials", version.ref = "haze" }
 phosphoricon-compose = { group = "io.github.dev778g-me", name = "phosphoricon-compose", version.ref = "phosphorIcons" }
+youtubedl-library = { group = "io.github.junkfood02.youtubedl-android", name = "library", version.ref = "youtubedlAndroid" }
+youtubedl-ffmpeg = { group = "io.github.junkfood02.youtubedl-android", name = "ffmpeg", version.ref = "youtubedlAndroid" }
 
 
 [plugins]
