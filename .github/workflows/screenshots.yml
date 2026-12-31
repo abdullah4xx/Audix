@@ -97,23 +97,7 @@ jobs:
             sleep 9
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
             adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
-            python3 - <<'PYX'
-            import re
-            import subprocess
-
-            try:
-                dump = open("/tmp/ui.xml", encoding="utf-8").read()
-            except OSError:
-                dump = ""
-
-            hit = re.search(r'text="English"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', dump)
-            if hit:
-                x1, y1, x2, y2 = map(int, hit.groups())
-                subprocess.run(["adb", "shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)], check=False)
-                print("language chooser: tapped English")
-            else:
-                print("language chooser: not shown")
-            PYX
+            echo 'aW1wb3J0IHJlLCBzdWJwcm9jZXNzLCBzeXMKdHJ5OgogICAgZHVtcCA9IG9wZW4oIi90bXAvdWkueG1sIikucmVhZCgpCmV4Y2VwdCBPU0Vycm9yOgogICAgZHVtcCA9ICIiCm0gPSByZS5zZWFyY2gocid0ZXh0PSJFbmdsaXNoIltePl0qYm91bmRzPSJcWyhcZCspLChcZCspXF1cWyhcZCspLChcZCspXF0iJywgZHVtcCkKaWYgbm90IG06CiAgICBwcmludCgibGFuZ3VhZ2UgY2hvb3Nlcjogbm90IHNob3duIikKICAgIHN5cy5leGl0KDApCnggPSAoaW50KG0uZ3JvdXAoMSkpICsgaW50KG0uZ3JvdXAoMykpKSAvLyAyCnkgPSAoaW50KG0uZ3JvdXAoMikpICsgaW50KG0uZ3JvdXAoNCkpKSAvLyAyCnN1YnByb2Nlc3MucnVuKFsiYWRiIiwgInNoZWxsIiwgImlucHV0IiwgInRhcCIsIHN0cih4KSwgc3RyKHkpXSkKcHJpbnQoImxhbmd1YWdlIGNob29zZXI6IHRhcHBlZCBFbmdsaXNoIiwgeCwgeSkK' | base64 -d > /tmp/tap.py; python3 /tmp/tap.py
             sleep 6
             adb shell am force-stop com.abdullah4xx.audix
             sleep 2
