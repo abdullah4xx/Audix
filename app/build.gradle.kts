@@ -16,8 +16,8 @@ android {
     applicationId = "com.abdullah4xx.audix"
     minSdk = 24
     targetSdk = 37
-    versionCode = 10100
-    versionName = "1.1.0"
+    versionCode = 10102
+    versionName = "1.1.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
