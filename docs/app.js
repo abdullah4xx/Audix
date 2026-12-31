@@ -1,35 +1,35 @@
 (() => {
-  const REPO = "abdullah4xx/Sawt";
+  const REPO = "abdullah4xx/Audix";
   const RELEASES = `https://github.com/${REPO}/releases/latest`;
 
   const dict = {
     ar: {
-      title: "صوت",
+      title: "أوديكس",
       lead: "مشغّل موسيقى محلي لأندرويد، من غير حساب ولا إعلانات.",
       t1: "بلوتوث",
       t2: "حماية التلاوات",
-      t3: "خمسة أنماط",
+      t3: "أربعة أنماط",
       ctaDownload: 'تحميل <span class="ltr">APK</span>',
       ctaSource: "الكود",
       download: "تحميل",
       shotsLabel: "من التطبيق",
       license: 'رخصة <span class="ltr">GPL-3.0</span>',
       credits: 'مبني على <span class="ltr">Auxio</span> و<span class="ltr">Inklet</span>',
-      docTitle: "صوت — مشغّل موسيقى لأندرويد",
+      docTitle: "أوديكس — مشغّل موسيقى لأندرويد",
     },
     en: {
-      title: "Sawt",
+      title: "Audix",
       lead: "A local music player for Android. No account, no ads.",
       t1: "Bluetooth",
       t2: "Quran safeguard",
-      t3: "five styles",
+      t3: "four styles",
       ctaDownload: "Download APK",
       ctaSource: "Source",
       download: "Download",
       shotsLabel: "From the app",
       license: "GPL-3.0 licence",
       credits: "built on Auxio and Inklet",
-      docTitle: "Sawt — a music player for Android",
+      docTitle: "Audix — a music player for Android",
     },
   };
 
@@ -48,7 +48,7 @@
     });
     langButton.textContent = lang === "ar" ? "EN" : "ع";
     try {
-      localStorage.setItem("sawt-lang", lang);
+      localStorage.setItem("audix-lang", lang);
     } catch (_) {}
     drawAll();
   }
@@ -166,7 +166,7 @@
 
   let saved = "ar";
   try {
-    saved = localStorage.getItem("sawt-lang") || "ar";
+    saved = localStorage.getItem("audix-lang") || "ar";
   } catch (_) {}
   applyLanguage(saved);
 

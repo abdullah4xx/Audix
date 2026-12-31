@@ -43,7 +43,7 @@ jobs:
             -storetype PKCS12 \
             -alias upload \
             -keyalg RSA -keysize 2048 -validity 3650 \
-            -dname "CN=Sawt CI, O=abdullah4xx, C=EG" \
+            -dname "CN=Audix CI, O=abdullah4xx, C=EG" \
             -storepass android -keypass android
 
       - name: Run Android Lint

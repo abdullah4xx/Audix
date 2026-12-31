@@ -58,8 +58,8 @@ jobs:
             adb wait-for-device
             for i in $(seq 1 30); do adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1 && break; sleep 5; done
             for i in $(seq 1 10); do adb install -r "$GITHUB_WORKSPACE/app.apk" && break; sleep 5; done
-            adb shell pm grant com.abdullah4xx.sawt android.permission.READ_MEDIA_AUDIO
-            adb shell pm grant com.abdullah4xx.sawt android.permission.POST_NOTIFICATIONS
+            adb shell pm grant com.abdullah4xx.audix android.permission.READ_MEDIA_AUDIO
+            adb shell pm grant com.abdullah4xx.audix android.permission.POST_NOTIFICATIONS
             adb shell wm size
             adb shell wm density
 

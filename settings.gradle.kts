@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Sawt"
+rootProject.name = "Audix"
 
 include(":app")

@@ -19,8 +19,8 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-PKG = "com.abdullah4xx.sawt"
-ACTIVITY = "com.example.MainActivity"
+PKG = "com.abdullah4xx.audix"
+ACTIVITY = "com.abdullah4xx.audix.MainActivity"
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "screenshots")
 OUT.mkdir(parents=True, exist_ok=True)
 
