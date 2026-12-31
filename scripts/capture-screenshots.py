@@ -170,7 +170,7 @@ def step(name, reached, root=None):
 
 
 def on_tour(root):
-    return root is not None and any("Welcome to Sawt" in text for text in labels(root))
+    return root is not None and any("Welcome to " in text for text in labels(root))
 
 
 def dismiss_tour():
