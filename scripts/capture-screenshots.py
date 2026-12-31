@@ -330,6 +330,44 @@ def open_settings():
     return False
 
 
+def capture_all(prefix=""):
+    """Walk the app and capture the four screens, named with this pass's prefix."""
+    root = dismiss_tour()
+    root = clear_dialogs(root)
+    root = wait_for_songs()
+    print(prefix or "phone", "library:", " | ".join(labels(root)[:25]))
+    step(prefix + "01-library", find(root, "Amber Light") is not None, root)
+
+    # Now playing: start the seeded track, then open it from the player bar.
+    started = tap("Amber Light", scrolls=0, settle=2.6)
+    root = tree()
+    bar = find_last(root, "Nour Ensemble") if root is not None else None
+    if bar is not None:
+        x, y = clickable_centre(root, bar)
+        tap_at(x, y)
+        time.sleep(2.2)
+    root = tree()
+    reached = started and any(
+        find(root, word) is not None for word in ("Details", "Queue", "Shuffle")
+    )
+    step(prefix + "02-now-playing", reached, root)
+
+    # Queue / playlist screen.
+    queued = tap("Queue", scrolls=0, settle=2.0)
+    root = tree()
+    reached = queued and (find(root, "Slow Tide") is not None or find(root, "Night Walk") is not None)
+    step(prefix + "03-queue", reached, root)
+
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(1.2)
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(1.5)
+
+    opened = open_settings()
+    root = tree()
+    step(prefix + "04-settings", opened and on_settings_screen(root), root)
+
+
 def main():
     print("display:", adb("shell", "wm", "size").stdout.strip(), adb("shell", "wm", "density").stdout.strip())
     seed_look()
@@ -350,40 +388,21 @@ def main():
         (OUT / "00-launch.xml").write_text(ET.tostring(first, encoding="unicode"), encoding="utf-8")
         print("on screen:", " | ".join(labels(first)[:25]))
 
-    root = dismiss_tour()
-    root = clear_dialogs(root)
-    root = wait_for_songs()
-    print("library:", " | ".join(labels(root)[:25]))
-    step("01-library", find(root, "Amber Light") is not None, root)
+    capture_all("phone-")
 
-    # Now playing: start the seeded track, then open it from the player bar.
-    started = tap("Amber Light", scrolls=0, settle=2.6)
-    root = tree()
-    bar = find_last(root, "Nour Ensemble") if root is not None else None
-    if bar is not None:
-        x, y = clickable_centre(root, bar)
-        tap_at(x, y)
-        time.sleep(2.2)
-    root = tree()
-    reached = started and any(
-        find(root, word) is not None for word in ("Details", "Queue", "Shuffle")
-    )
-    step("02-now-playing", reached, root)
-
-    # Queue / playlist screen.
-    queued = tap("Queue", scrolls=0, settle=2.0)
-    root = tree()
-    reached = queued and (find(root, "Slow Tide") is not None or find(root, "Night Walk") is not None)
-    step("03-queue", reached, root)
-
-    adb("shell", "input", "keyevent", "4")
-    time.sleep(1.2)
-    adb("shell", "input", "keyevent", "4")
-    time.sleep(1.5)
-
-    opened = open_settings()
-    root = tree()
-    step("04-settings", opened and on_settings_screen(root), root)
+    # Same walk again in a tablet window: 2560x1600 at 320dpi is a 1280x800dp
+    # expanded window, which is what a tablet reports to the app.
+    print("")
+    print("--- tablet window ---")
+    adb("shell", "wm", "size", "2560x1600")
+    adb("shell", "wm", "density", "320")
+    adb("shell", "am", "force-stop", PKG)
+    time.sleep(2)
+    adb("shell", "am", "start", "-W", "-n", PKG + "/" + ACTIVITY)
+    time.sleep(10)
+    capture_all("tablet-")
+    adb("shell", "wm", "size", "reset")
+    adb("shell", "wm", "density", "reset")
 
     print("")
     print("captured: " + str(len(captured)) + " -> " + ", ".join(captured))
