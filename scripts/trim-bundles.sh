@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Rebuild the two youtubedl-android AARs with the parts an audio downloader never
-# touches removed, and drop them in libs/ for the build to pick up.
+# Rebuild the two youtubedl-android AARs without the parts an audio downloader
+# never loads, and leave them in libs/ for the build to pick up.
+#
+# Everything is done with `zip -d`, in place: an entry is removed and every other
+# entry keeps the compression it shipped with. Re-zipping the runtime zips instead
+# would recompress their payload and make the APK bigger, not smaller.
 #
 # What goes:
-#   libquickjs.a  - a static archive inside the python bundle. Nothing links it at
-#                   runtime; it is only useful to whoever rebuilds the bundle.
+#   usr/lib/quickjs/libquickjs.a   a static archive inside the python bundle. Nothing
+#                                  links it at runtime; it is only useful to whoever
+#                                  rebuilds the bundle.
 #
-# The AARs are the same version Gradle would fetch; only their inner zips differ.
-# app/build.gradle.kts uses libs/ when it exists and falls back to Maven when it
-# does not, so a plain `./gradlew` checkout still builds.
+# app/build.gradle.kts uses libs/ when it is there and falls back to the Maven
+# artifacts when it is not, so a plain checkout still builds.
 set -euo pipefail
 
 VER="${YOUTUBEDL_VERSION:-0.18.1}"
@@ -27,18 +31,13 @@ for artifact in library ffmpeg; do
 
   while IFS= read -r so; do
     abi="$(basename "$(dirname "$so")")"
-    rm -rf "$WORK/inner" && mkdir -p "$WORK/inner"
-    (cd "$WORK/inner" && unzip -q "$so")
-    before="$(du -sb "$WORK/inner" | cut -f1)"
-
-    find "$WORK/inner" -name '*.a' -delete          # static archives: never loaded
-    find "$WORK/inner" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
-
-    after="$(du -sb "$WORK/inner" | cut -f1)"
+    before="$(stat -c %s "$so")"
+    zip -q -d "$so" 'usr/lib/quickjs/libquickjs.a' 2>/dev/null || true
+    after="$(stat -c %s "$so")"
     echo "   $abi: $((before/1024)) KB -> $((after/1024)) KB"
-    (cd "$WORK/inner" && zip -qr "$so" .)
   done < <(find "$WORK/$artifact/jni" -name '*.zip.so' -type f)
 
-  (cd "$WORK/$artifact" && zip -qr "$ROOT/libs/$artifact-$VER-trimmed.aar" .)
+  # -0 keeps the already-compressed payloads alone while repacking the AAR itself
+  (cd "$WORK/$artifact" && zip -q -r -0 "$ROOT/libs/$artifact-$VER-trimmed.aar" .)
   ls -l "$ROOT/libs/$artifact-$VER-trimmed.aar"
 done
