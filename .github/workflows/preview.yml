@@ -54,7 +54,7 @@ jobs:
             -dname "CN=Audix preview, O=abdullah4xx, C=EG" -storepass android -keypass android
 
       - name: Trim the runtime bundles
-        run: ./scripts/trim-bundles.sh
+        run: bash scripts/trim-bundles.sh
 
       - name: Build the release APKs
         env:
