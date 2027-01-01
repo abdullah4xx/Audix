@@ -7,6 +7,7 @@ on:
   push:
     paths:
       - 'scripts/build-audio-ffmpeg.sh'
+      - 'scripts/check-audio-ffmpeg.sh'
       - '.github/workflows/ffmpeg-audio.yml'
   workflow_dispatch:
 
@@ -45,3 +46,17 @@ jobs:
           name: ffmpeg-audio-${{ matrix.abi }}
           path: out-${{ matrix.abi }}
           if-no-files-found: error
+
+  conversions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the tools the check needs
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg nasm
+      - name: Build the same feature set for the host and convert
+        run: bash scripts/check-audio-ffmpeg.sh "$PWD/ff-host" 2>&1 | tee check.log
+      - name: What it says
+        if: always()
+        run: |
+          { echo '### Audio-only ffmpeg conversions'; echo; echo '```'; grep -vE 'warning|note:|^\s+[0-9]+ \||\^' check.log | tail -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

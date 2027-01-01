@@ -19,29 +19,44 @@ API="${ANDROID_API:-24}"
 case "$ABI" in
   arm64-v8a)   ARCH=aarch64; CPU=armv8-a; TRIPLE=aarch64-linux-android ;;
   armeabi-v7a) ARCH=arm;     CPU=armv7-a; TRIPLE=armv7a-linux-androideabi ;;
+  # host is for the CI check that runs the same build natively: same codecs,
+  # same flags, so a conversion that works here works on the device build.
+  host)        ARCH=x86_64;  CPU=x86-64;  TRIPLE= ;;
   *) echo "unsupported abi $ABI"; exit 1 ;;
 esac
 
-SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-NDK="${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* 2>/dev/null | sort -V | tail -1)}"
-[ -d "$NDK" ] || { echo "no NDK found under $SDK"; exit 1; }
-TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
-CC="$TOOLCHAIN/bin/${TRIPLE}${API}-clang"
-[ -x "$CC" ] || { echo "no compiler at $CC"; exit 1; }
-
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 DEPS="$WORK/deps"; mkdir -p "$DEPS" "$OUT/bin" "$OUT/lib"
-CFLAGS_COMMON="-O2 -fPIC -DANDROID"
+CFLAGS_COMMON="-O2 -fPIC"
 
-export CC CXX="$CC"++ AR="$TOOLCHAIN/bin/llvm-ar" RANLIB="$TOOLCHAIN/bin/llvm-ranlib" \
-       STRIP="$TOOLCHAIN/bin/llvm-strip" NM="$TOOLCHAIN/bin/llvm-nm" \
-       PKG_CONFIG_PATH="$DEPS/lib/pkgconfig" PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig"
+if [ "$ABI" = host ]; then
+  CC="${CC:-cc}"
+  CROSS_FLAGS=()
+else
+  SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+  NDK="${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* 2>/dev/null | sort -V | tail -1)}"
+  [ -d "$NDK" ] || { echo "no NDK found under $SDK"; exit 1; }
+  TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+  CC="$TOOLCHAIN/bin/${TRIPLE}${API}-clang"
+  [ -x "$CC" ] || { echo "no compiler at $CC"; exit 1; }
+  CFLAGS_COMMON="$CFLAGS_COMMON -DANDROID"
+  CROSS_FLAGS=(
+    --target-os=android --arch="$ARCH" --cpu="$CPU" --enable-cross-compile
+    --sysroot="$TOOLCHAIN/sysroot"
+    --cc="$CC" --cxx="$CC"++ --ar="$TOOLCHAIN/bin/llvm-ar"
+    --ranlib="$TOOLCHAIN/bin/llvm-ranlib" --strip="$TOOLCHAIN/bin/llvm-strip" --nm="$TOOLCHAIN/bin/llvm-nm"
+  )
+fi
+
+export CC
+export PKG_CONFIG_PATH="$DEPS/lib/pkgconfig" PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig"
 
 # ---- lame (mp3 encoder) ----
 if [ ! -f "$DEPS/lib/libmp3lame.a" ]; then
   curl -sSL --retry 5 --retry-all-errors --retry-delay 3 -o "$WORK/lame.tar.gz" https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
   tar -xzf "$WORK/lame.tar.gz" -C "$WORK"
-  ( cd "$WORK/lame-3.100" && ./configure --host="$TRIPLE" --prefix="$DEPS" \
+  host_arg=(); [ -n "$TRIPLE" ] && host_arg=(--host="$TRIPLE")
+  ( cd "$WORK/lame-3.100" && ./configure "${host_arg[@]}" --prefix="$DEPS" \
       --disable-shared --enable-static --disable-frontend \
       CFLAGS="$CFLAGS_COMMON" >/dev/null && make -j"$(nproc)" >/dev/null && make install >/dev/null )
   echo "lame built"
@@ -51,7 +66,7 @@ fi
 if [ ! -f "$DEPS/lib/libopus.a" ]; then
   curl -sSL --retry 5 --retry-all-errors --retry-delay 3 -o "$WORK/opus.tar.gz" https://downloads.xiph.org/releases/opus/opus-1.4.tar.gz
   tar -xzf "$WORK/opus.tar.gz" -C "$WORK"
-  ( cd "$WORK/opus-1.4" && ./configure --host="$TRIPLE" --prefix="$DEPS" \
+  ( cd "$WORK/opus-1.4" && ./configure "${host_arg[@]}" --prefix="$DEPS" \
       --disable-shared --enable-static --disable-doc --disable-extra-programs \
       CFLAGS="$CFLAGS_COMMON" >/dev/null && make -j"$(nproc)" >/dev/null && make install >/dev/null )
   echo "opus built"
@@ -67,19 +82,16 @@ cd "$WORK/FFmpeg-n$FFMPEG_VERSION"
 
 ./configure \
   --prefix="$OUT" \
-  --target-os=android --arch="$ARCH" --cpu="$CPU" \
-  --enable-cross-compile --sysroot="$TOOLCHAIN/sysroot" \
-  --cc="$CC" --cxx="$CC"++ --ar="$TOOLCHAIN/bin/llvm-ar" \
-  --ranlib="$TOOLCHAIN/bin/llvm-ranlib" --strip="$TOOLCHAIN/bin/llvm-strip" --nm="$TOOLCHAIN/bin/llvm-nm" \
+  "${CROSS_FLAGS[@]}" \
   --enable-shared --disable-static --disable-doc --disable-debug --disable-autodetect \
   --enable-ffmpeg --enable-ffprobe --disable-ffplay \
   --disable-everything \
   --enable-avcodec --enable-avformat --enable-avutil --enable-swresample \
   --enable-avfilter --enable-swscale \
   --enable-protocol=file,pipe,data,crypto \
-  --enable-demuxer=mov,matroska,mp3,ogg,wav,aac,flac,image2,image2pipe,png_pipe,mjpeg,concat \
+  --enable-demuxer=mov,matroska,mp3,ogg,wav,aac,flac,image2,image2pipe,png_pipe,mjpeg,webp_pipe,concat \
   --enable-muxer=mp4,ipod,mp3,ogg,opus,adts,wav,flac,image2 \
-  --enable-decoder=aac,aac_latm,mp3,mp3float,opus,vorbis,flac,alac,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,mjpeg,png \
+  --enable-decoder=aac,aac_latm,mp3,mp3float,opus,vorbis,flac,alac,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,mjpeg,png,webp \
   --enable-encoder=aac,libmp3lame,libopus,mjpeg \
   --enable-parser=aac,mpegaudio,opus,vorbis,flac,png \
   --enable-filter=aresample,anull,aformat,format,scale,null,copy \
