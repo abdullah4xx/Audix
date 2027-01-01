@@ -9,6 +9,7 @@ set -uo pipefail
 
 WORK="${1:-$PWD}"
 PORT=8123
+SOURCE_URL="${SOURCE_URL:-https://github.com/anars/blank-audio/raw/master/1-second-of-silence.mp3}"
 SRC="$WORK/serve/sample.mp3"
 PKG=com.abdullah4xx.audix
 OUTDIR=/sdcard/Music/Audix
@@ -47,7 +48,7 @@ PY
 
 timeout 20 adb shell am force-stop "$PKG"
 timeout 30 adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT "http://10.0.2.2:$PORT/sample.mp3" \
+  --es android.intent.extra.TEXT "$SOURCE_URL" \
   -n "$PKG/.MainActivity" >/dev/null
 sleep 8
 echo "== share sheet"
@@ -94,6 +95,9 @@ echo "== what the downloader left on disk"
 timeout 20 adb shell ls -R "/sdcard/Android/data/$PKG/files" 2>/dev/null | tr -d '\r' | head -30
 echo "== notifications"
 timeout 20 adb shell dumpsys notification --noredact 2>/dev/null | grep -i -B2 -A6 'abdullah4xx' | head -40
-echo "== app log"
-timeout 25 adb logcat -d -v brief 2>/dev/null | grep -iE 'audix|ytdlp|youtubedl|python|ffmpeg|AndroidRuntime' | tail -40
+echo "== does the shell still see the device"
+timeout 15 adb devices | tr -d '\r'
+timeout 15 adb shell dumpsys package "$PKG" 2>/dev/null | head -3 | tr -d '\r'
+echo "== app log (last lines, unfiltered)"
+timeout 25 adb logcat -d -t 60 -v brief 2>/dev/null | tail -30
 exit "$fail"
