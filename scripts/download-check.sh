@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Run a real download through the app on a connected emulator and check the
+# track lands in the library.
+#
+# The source is a plain mp3 served from the runner, so the app's own path is
+# exercised end to end: share sheet, yt-dlp, the bundled ffmpeg, and the save
+# into the Music folder. Nothing here is mocked.
+set -uo pipefail
+
+WORK="${1:-$PWD}"
+PORT=8123
+SRC="$WORK/serve/sample.mp3"
+PKG=com.abdullah4xx.audix
+OUTDIR=/sdcard/Music/Audix
+fail=0
+
+mkdir -p "$WORK/serve"
+if [ ! -f "$SRC" ]; then
+  echo "no sample.mp3 to serve"; exit 1
+fi
+( cd "$WORK/serve" && python3 -m http.server "$PORT" >"$WORK/http.log" 2>&1 & )
+sleep 3
+echo "== serving $(stat -c %s "$SRC") bytes on :$PORT"
+curl -sI "http://127.0.0.1:$PORT/sample.mp3" | head -1
+
+dump() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml "$WORK/$1" >/dev/null 2>&1
+  grep -o 'text="[^"]*"' "$WORK/$1" | sed 's/text="//;s/"$//' | grep -v '^$' | head -20
+}
+
+tap_text() { # word
+  python3 - "$WORK/ui.xml" "$1" <<'PY'
+import re, sys
+xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+want = sys.argv[2].lower()
+for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+    if want in m.group(1).lower():
+        print((int(m.group(2)) + int(m.group(4))) // 2, (int(m.group(3)) + int(m.group(5))) // 2)
+        break
+PY
+}
+
+adb shell am force-stop "$PKG"
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "http://10.0.2.2:$PORT/sample.mp3" \
+  -n "$PKG/.MainActivity" >/dev/null
+sleep 8
+echo "== share sheet"
+dump ui-share.xml
+
+read -r x y < <(tap_text "download")
+if [ -z "${x:-}" ]; then
+  echo "FAIL could not find the download button in the share sheet"
+  adb exec-out screencap -p > "$WORK/download-fail.png"
+  exit 1
+fi
+echo "== tapping download at $x,$y"
+adb shell input tap "$x" "$y"
+
+found=""
+for i in $(seq 1 36); do
+  adb shell ls "$OUTDIR" >/dev/null 2>&1 && { found=$(adb shell ls "$OUTDIR" 2>/dev/null | tr -d '\r' | head -3); }
+  [ -n "$found" ] && break
+  sleep 5
+done
+adb exec-out screencap -p > "$WORK/download-done.png"
+
+if [ -n "$found" ]; then
+  echo "== saved to $OUTDIR"
+  adb shell ls -l "$OUTDIR" | tr -d '\r'
+  name=$(echo "$found" | head -1)
+  adb shell run-as "$PKG" ls 2>/dev/null | head -1 >/dev/null
+  adb pull "$OUTDIR/$name" "$WORK/downloaded.bin" >/dev/null 2>&1 && echo "pulled $(stat -c %s "$WORK/downloaded.bin") bytes"
+  ffprobe -hide_banner -loglevel error -show_entries format=format_name,duration -show_entries stream=codec_name -of default=nw=1 "$WORK/downloaded.bin" 2>&1 | head -6
+else
+  echo "FAIL nothing landed in $OUTDIR"
+  echo "== screen when it gave up"
+  dump ui-fail.xml
+  fail=1
+fi
+
+echo "== app log tail"
+adb logcat -d -s AudioDownloadManager:* AudixDownload:* AndroidRuntime:E 2>/dev/null | tail -20
+exit "$fail"
