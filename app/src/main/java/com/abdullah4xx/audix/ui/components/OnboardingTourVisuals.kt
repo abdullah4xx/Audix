@@ -169,7 +169,7 @@ internal fun OnboardingAcousticEmblem(
 /**
  * Minimal animated acoustic equalizer strip used inside the Capabilities step.
  */
-@/**
+/**
  * Live architectural Now-Playing miniature reflecting selected theme style & polarity in real time.
  */
 @Composable

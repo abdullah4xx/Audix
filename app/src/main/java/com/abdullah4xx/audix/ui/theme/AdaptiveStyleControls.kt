@@ -675,7 +675,7 @@ fun AdaptiveIconButton(
     }
 }
 
-@@Composable
+@Composable
 fun AdaptiveFilterChip(
     selected: Boolean,
     onClick: () -> Unit,

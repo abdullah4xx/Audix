@@ -348,7 +348,7 @@ fun LivingProgressWaveBar(
  * Unconventional signature kinetic hero banner for the Settings Hub.
  * Each visual style displays its own completely distinct live geometric artwork.
  */
-@/**
+/**
  * Lightweight in-memory anchor tracker recording the root coordinates of the last tapped
  * three-dots menu button so the Song Menu expands straight from it like a water droplet.
  */
