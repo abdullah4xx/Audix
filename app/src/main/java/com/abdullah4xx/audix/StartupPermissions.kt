@@ -9,6 +9,8 @@ import androidx.core.content.ContextCompat
 /**
  * Centralizes Audix's Play-compliant runtime permissions across Android API levels:
  * - Audio / Storage library access (`READ_MEDIA_AUDIO` on API 33+, `READ_EXTERNAL_STORAGE` on API <= 32)
+ * - Storage write for downloads on API <= 28 (`WRITE_EXTERNAL_STORAGE`), where a saved track
+ *   has to go through the public Music folder instead of MediaStore
  * - Playback & update notifications (`POST_NOTIFICATIONS` on API 33+)
  * - Nearby Bluetooth / AirPods device intelligence (`BLUETOOTH_CONNECT` & `BLUETOOTH_SCAN` on API 31+)
  */
@@ -23,6 +25,9 @@ internal object StartupPermissions {
     fun allPermissions(sdkInt: Int = Build.VERSION.SDK_INT): List<String> =
         buildList {
             add(audioPermission(sdkInt))
+            if (sdkInt <= Build.VERSION_CODES.P) {
+                add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
             if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
                 add(Manifest.permission.POST_NOTIFICATIONS)
             }
