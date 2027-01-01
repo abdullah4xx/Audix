@@ -39,7 +39,7 @@ export CC CXX="$CC"++ AR="$TOOLCHAIN/bin/llvm-ar" RANLIB="$TOOLCHAIN/bin/llvm-ra
 
 # ---- lame (mp3 encoder) ----
 if [ ! -f "$DEPS/lib/libmp3lame.a" ]; then
-  curl -sSL -o "$WORK/lame.tar.gz" https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
+  curl -sSL --retry 5 --retry-all-errors --retry-delay 3 -o "$WORK/lame.tar.gz" https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
   tar -xzf "$WORK/lame.tar.gz" -C "$WORK"
   ( cd "$WORK/lame-3.100" && ./configure --host="$TRIPLE" --prefix="$DEPS" \
       --disable-shared --enable-static --disable-frontend \
@@ -49,7 +49,7 @@ fi
 
 # ---- opus (opus encoder) ----
 if [ ! -f "$DEPS/lib/libopus.a" ]; then
-  curl -sSL -o "$WORK/opus.tar.gz" https://downloads.xiph.org/releases/opus/opus-1.4.tar.gz
+  curl -sSL --retry 5 --retry-all-errors --retry-delay 3 -o "$WORK/opus.tar.gz" https://downloads.xiph.org/releases/opus/opus-1.4.tar.gz
   tar -xzf "$WORK/opus.tar.gz" -C "$WORK"
   ( cd "$WORK/opus-1.4" && ./configure --host="$TRIPLE" --prefix="$DEPS" \
       --disable-shared --enable-static --disable-doc --disable-extra-programs \
@@ -58,7 +58,7 @@ if [ ! -f "$DEPS/lib/libopus.a" ]; then
 fi
 
 # ---- ffmpeg ----
-curl -sSL -o "$WORK/ffmpeg.tar.xz" "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz"
+curl -sSL --retry 5 --retry-all-errors --retry-delay 3 -o "$WORK/ffmpeg.tar.xz" "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz"
 tar -xJf "$WORK/ffmpeg.tar.xz" -C "$WORK"
 cd "$WORK/ffmpeg-$FFMPEG_VERSION"
 
