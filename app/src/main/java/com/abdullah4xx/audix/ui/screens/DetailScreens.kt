@@ -176,7 +176,7 @@ fun DetailRouteScreen(
                                     horizontalArrangement = Arrangement.spacedBy(AuxioSpace.md),
                                     contentPadding = PaddingValues(vertical = AuxioSpace.xs),
                                 ) {
-                                    itemsIndexed(artist.albums, key = { _, album -> album.id }) { aIdx, album ->
+                                    itemsIndexed(artist.albums, key = { _, album -> album.id }, contentType = { _, _ -> "album_card" }) { aIdx, album ->
                                         AlbumGridCard(
                                             album = album,
                                             roundCovers = settings.roundCovers,
@@ -198,7 +198,7 @@ fun DetailRouteScreen(
                                 modifier = Modifier.creativeItemEntrance(2).padding(top = AuxioSpace.sm),
                             )
                         }
-                        itemsIndexed(artist.songs, key = { _, song -> song.id }) { idx, song ->
+                        itemsIndexed(artist.songs, key = { _, song -> song.id }, contentType = { _, _ -> "song_row" }) { idx, song ->
                             Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                                 SongCardRow(
                                     song = song,
@@ -300,7 +300,7 @@ fun DetailRouteScreen(
                                 )
                             }
                         }
-                        itemsIndexed(folder.songs, key = { _, song -> song.id }) { idx, song ->
+                        itemsIndexed(folder.songs, key = { _, song -> song.id }, contentType = { _, _ -> "song_row" }) { idx, song ->
                             Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                                 SongCardRow(
                                     song = song,
@@ -385,7 +385,7 @@ fun DetailRouteScreen(
                                     modifier = Modifier.creativeItemEntrance(0).padding(bottom = AuxioSpace.sm),
                                 )
                             }
-                            itemsIndexed(songs, key = { _, song -> song.id }) { idx, song ->
+                            itemsIndexed(songs, key = { _, song -> song.id }, contentType = { _, _ -> "song_row" }) { idx, song ->
                                 Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                                     SongCardRow(
                                         song = song,
@@ -533,7 +533,7 @@ fun DetailRouteScreen(
                                 }
                             }
                         }
-                        itemsIndexed(smartSongs, key = { _, song -> song.id }) { idx, song ->
+                        itemsIndexed(smartSongs, key = { _, song -> song.id }, contentType = { _, _ -> "song_row" }) { idx, song ->
                             Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                                 SongCardRow(
                                     song = song,
@@ -629,7 +629,7 @@ private fun AlbumDetailContent(
                     }
                 }
             }
-            itemsIndexed(songs, key = { _, song -> song.id }) { idx, song ->
+            itemsIndexed(songs, key = { _, song -> song.id }, contentType = { _, _ -> "song_row" }) { idx, song ->
                 Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                     SongCardRow(
                         song = song,

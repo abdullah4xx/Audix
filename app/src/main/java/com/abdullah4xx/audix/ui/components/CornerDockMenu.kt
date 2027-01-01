@@ -112,7 +112,7 @@ import kotlin.math.sin
  * Compact JellyFAB Spring Arc corner menu:
  * - Main `+` FAB fans out 3 closely hugging circular buttons (Library, Search, Settings Gear).
  * - Tapping the Settings Gear springs open 3 stacked quick actions right above it:
- *   Appearance (`المظهر`), Dark/Light toggle (`الداكن` / `الفاتح`), and Rest of Settings (`باقي الإعدادات`).
+ *   Appearance (`المظهر`), Rest of Settings (`باقي الإعدادات`), and Audio Devices.
  */
 @Composable
 fun CornerDockMenu(
@@ -124,7 +124,6 @@ fun CornerDockMenu(
     onExpandedChange: (Boolean) -> Unit,
     onSelectDestination: (RootDestination) -> Unit,
     onOpenSettingsCategory: (SettingsCategory) -> Unit,
-    onToggleTheme: () -> Unit,
     onOpenAudioDevices: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -304,22 +303,10 @@ fun CornerDockMenu(
                 },
             ),
             GearSubDockItem(
-                label = stringResource(if (isDark) R.string.set_theme_light else R.string.set_theme_dark),
-                icon = if (isDark) AuxioIcon.LightMode else AuxioIcon.DarkMode,
-                targetY = (-176).dp,
-                delayMs = 34,
-                selected = false,
-                testTag = "dock_toggle_theme",
-                seed = 8103,
-                onClick = {
-                    onToggleTheme()
-                },
-            ),
-            GearSubDockItem(
                 label = stringResource(R.string.set_rest_settings),
                 icon = AuxioIcon.Tune,
-                targetY = (-230).dp,
-                delayMs = 68,
+                targetY = (-176).dp,
+                delayMs = 34,
                 selected = selected == RootDestination.SETTINGS && selectedSettingsCategory == SettingsCategory.HUB,
                 testTag = "dock_settings_all",
                 seed = 8106,
@@ -337,8 +324,8 @@ fun CornerDockMenu(
                         modifier = Modifier.size(22.dp),
                     )
                 },
-                targetY = (-284).dp,
-                delayMs = 102,
+                targetY = (-230).dp,
+                delayMs = 68,
                 selected = false,
                 testTag = "dock_settings_earbuds",
                 seed = 8107,

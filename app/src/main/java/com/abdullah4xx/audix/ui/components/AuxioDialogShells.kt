@@ -2,6 +2,10 @@ package com.abdullah4xx.audix.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,7 +26,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +42,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.abdullah4xx.audix.R
 import com.abdullah4xx.audix.data.SortField
 import com.abdullah4xx.audix.ui.theme.AdaptiveButton
@@ -43,22 +52,24 @@ import com.abdullah4xx.audix.ui.theme.AppVisualStyle
 import com.abdullah4xx.audix.ui.theme.AuxioButtonInkScope
 import com.abdullah4xx.audix.ui.theme.AuxioRadius
 import com.abdullah4xx.audix.ui.theme.AuxioSpace
-import com.abdullah4xx.audix.ui.theme.BlurHaptics
 import com.abdullah4xx.audix.ui.theme.BlurMotion
 import com.abdullah4xx.audix.ui.theme.BlurSurfaceTier
 import com.abdullah4xx.audix.ui.theme.LiquidGlassHaptics
 import com.abdullah4xx.audix.ui.theme.LiquidGlassMotion
 import com.abdullah4xx.audix.ui.theme.LiquidGlassPreset
+import com.abdullah4xx.audix.ui.theme.LocalAppReduceMotion
 import com.abdullah4xx.audix.ui.theme.LocalAppVisualStyle
 import com.abdullah4xx.audix.ui.theme.LocalBlurHazeState
 import com.abdullah4xx.audix.ui.theme.LocalLiquidDarkProgress
 import com.abdullah4xx.audix.ui.theme.LocalLiquidState
 import com.abdullah4xx.audix.ui.theme.LocalOverlayBlurHazeState
 import com.abdullah4xx.audix.ui.theme.LocalOverlayLiquidState
+import com.abdullah4xx.audix.ui.theme.M3ExpressiveMotion
 import com.abdullah4xx.audix.ui.theme.adaptiveSurface
 import com.abdullah4xx.audix.ui.theme.blurGlassSurface
 import com.abdullah4xx.audix.ui.theme.liquidGlass
 import dev.ggoggam.inklet.material3.InkletVariant
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun InkDialogShell(
@@ -200,26 +211,93 @@ internal fun InkDialogShell(
         return
     }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
+    val reduceMotion = LocalAppReduceMotion.current
+    val scope = rememberCoroutineScope()
+    val bloom = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    var isDismissing by remember { mutableStateOf(false) }
+
+    val triggerDismiss: () -> Unit = {
+        if (!isDismissing) {
+            isDismissing = true
+            if (reduceMotion) {
+                onDismiss()
+            } else {
+                scope.launch {
+                    bloom.animateTo(0f, tween(durationMillis = 145, easing = FastOutSlowInEasing))
+                    onDismiss()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            bloom.snapTo(1f)
+        } else {
+            bloom.animateTo(
+                targetValue = 1f,
+                animationSpec =
+                    when (style) {
+                        AppVisualStyle.MATERIAL3 -> M3ExpressiveMotion.spatialBouncy()
+                        AppVisualStyle.LIQUID_GLASS -> LiquidGlassMotion.sheetBloomSpring()
+                        AppVisualStyle.INKLET -> spring(dampingRatio = 0.64f, stiffness = Spring.StiffnessMedium)
+                    },
+            )
+        }
+    }
+
+    Dialog(
+        onDismissRequest = triggerDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Box(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .adaptiveSurface(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        ink = MaterialTheme.colorScheme.outline,
-                        cornerRadius = AuxioRadius.lg,
-                        seed = title.hashCode(),
-                    )
-                    .padding(AuxioSpace.lg),
-            verticalArrangement = Arrangement.spacedBy(AuxioSpace.md),
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f * bloom.value.coerceIn(0f, 1f)))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = triggerDismiss,
+                    ),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            content()
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AuxioSpace.lg)
+                        .widthIn(max = 520.dp)
+                        .graphicsLayer {
+                            val t = bloom.value
+                            val s = 0.88f + 0.12f * t
+                            scaleX = s
+                            scaleY = s
+                            alpha = t.coerceIn(0f, 1f)
+                            translationY = (1f - t) * 26.dp.toPx()
+                        }
+                        .adaptiveSurface(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            ink = MaterialTheme.colorScheme.outline,
+                            cornerRadius = AuxioRadius.lg,
+                            seed = title.hashCode(),
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        )
+                        .verticalScroll(rememberScrollState())
+                        .padding(AuxioSpace.lg),
+                verticalArrangement = Arrangement.spacedBy(AuxioSpace.md),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                content()
+            }
         }
     }
 }

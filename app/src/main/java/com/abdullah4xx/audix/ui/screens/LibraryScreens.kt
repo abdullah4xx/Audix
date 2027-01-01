@@ -773,7 +773,7 @@ private fun LibraryTabContent(
                             )
                         }
                     } else {
-                        itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+                        itemsIndexed(songs, key = { _, song -> song.id }, contentType = { _, _ -> "song_row" }) { index, song ->
                             Box(
                                 modifier =
                                     Modifier
@@ -819,7 +819,7 @@ private fun LibraryTabContent(
                     horizontalArrangement = Arrangement.spacedBy(AuxioSpace.md),
                     verticalArrangement = Arrangement.spacedBy(AuxioSpace.md),
                 ) {
-                    itemsIndexed(albums, key = { _, album -> album.id }) { idx, album ->
+                    itemsIndexed(albums, key = { _, album -> album.id }, contentType = { _, _ -> "album_card" }) { idx, album ->
                         Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                             AlbumGridCard(
                                 album = album,
@@ -852,7 +852,7 @@ private fun LibraryTabContent(
                     contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
                     verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                 ) {
-                    itemsIndexed(artists, key = { _, artist -> artist.id }) { idx, artist ->
+                    itemsIndexed(artists, key = { _, artist -> artist.id }, contentType = { _, _ -> "artist_row" }) { idx, artist ->
                         Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                             ArtistCardRow(
                                 artist = artist,
@@ -885,7 +885,7 @@ private fun LibraryTabContent(
                     contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
                     verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                 ) {
-                    itemsIndexed(genres, key = { _, genre -> genre.name }) { idx, genre ->
+                    itemsIndexed(genres, key = { _, genre -> genre.name }, contentType = { _, _ -> "genre_row" }) { idx, genre ->
                         Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                             GenreCardRow(
                                 genre = genre,
@@ -917,7 +917,7 @@ private fun LibraryTabContent(
                     contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topExtraPadding, bottom = blurBottomPad),
                     verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                 ) {
-                    itemsIndexed(folders, key = { _, folder -> folder.path }) { idx, folder ->
+                    itemsIndexed(folders, key = { _, folder -> folder.path }, contentType = { _, _ -> "folder_row" }) { idx, folder ->
                         Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                             FolderCardRow(
                                 folder = folder,
@@ -1107,7 +1107,7 @@ private fun LibraryTabContent(
                         )
                     }
                 } else {
-                    itemsIndexed(playlists, key = { _, playlist -> playlist.id }) { idx, playlist ->
+                    itemsIndexed(playlists, key = { _, playlist -> playlist.id }, contentType = { _, _ -> "playlist_row" }) { idx, playlist ->
                         Box(modifier = Modifier.animateItem().creativeItemEntrance(idx)) {
                             PlaylistCardRow(
                                 playlist = playlist,

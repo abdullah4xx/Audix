@@ -128,7 +128,7 @@ class AuxioMusicWidgetProvider : AppWidgetProvider() {
                 explicitState?.also { saveSnapshot(appContext, it) }
                     ?: loadSnapshot(appContext)
 
-            val palette = AuxioMusicWidgetRenderer.resolveSystemPalette(appContext)
+            val palette = AuxioMusicWidgetRenderer.resolveHarmonizedPalette(appContext, state.albumArtUri)
             val threeLines = AuxioMusicWidgetRenderer.resolveThreePreviewLines(appContext, state)
 
             val duration = state.durationMs.coerceAtLeast(0L)
@@ -453,7 +453,7 @@ class AuxioMusicWidgetProvider : AppWidgetProvider() {
                                     ComponentName(appContext, AuxioMusicWidgetProvider::class.java),
                                 )
                             if (ids.isNotEmpty()) {
-                                val palette = AuxioMusicWidgetRenderer.resolveSystemPalette(appContext)
+                                val palette = AuxioMusicWidgetRenderer.resolveHarmonizedPalette(appContext, updated.albumArtUri)
                                 val partial = RemoteViews(appContext.packageName, R.layout.widget_auxio_player)
                                 applyImageTint(
                                     partial,

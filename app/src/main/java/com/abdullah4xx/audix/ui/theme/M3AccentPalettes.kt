@@ -38,6 +38,17 @@ object M3AccentPalettes {
             M3AccentPreset("crimson", "Crimson", "قرمزي", Color(0xFFB0344C)),
             M3AccentPreset("amber", "Amber", "كهرماني", Color(0xFFB86B11)),
             M3AccentPreset("slate", "Titanium", "تيتانيوم", Color(0xFF4A5868)),
+            M3AccentPreset("coral", "Coral", "مرجاني", Color(0xFFE05638)),
+            M3AccentPreset("rose", "Rose", "وردي", Color(0xFFD63384)),
+            M3AccentPreset("gold", "Gold", "ذهبي", Color(0xFFD4AF37)),
+            M3AccentPreset("mint", "Mint", "نعناعي", Color(0xFF20C997)),
+            M3AccentPreset("teal", "Teal", "تيركواز", Color(0xFF0D9488)),
+            M3AccentPreset("cyan", "Cyan", "سماوي", Color(0xFF0EA5E9)),
+            M3AccentPreset("purple", "Purple", "أرجواني", Color(0xFF9333EA)),
+            M3AccentPreset("olive", "Olive", "زيتوني", Color(0xFF65A30D)),
+            M3AccentPreset("peach", "Peach", "خوخي", Color(0xFFFB923C)),
+            M3AccentPreset("obsidian", "Obsidian", "أسود فاحم", Color(0xFF121212)),
+            M3AccentPreset("snow", "Snow", "أبيض نقي", Color(0xFFF2F4F8)),
         )
 
     fun customKeyFor(color: Color): String {

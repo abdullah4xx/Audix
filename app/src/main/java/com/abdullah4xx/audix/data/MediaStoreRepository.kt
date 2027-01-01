@@ -58,14 +58,15 @@ class MediaStoreRepository(private val context: Context) {
                         )
                     }.sortedBy { sortKey(it.title, settings.intelligentSorting) }
 
+            val albumsByArtistId = albums.groupBy { it.artistId }
             val artists =
                 songs
                     .groupBy { it.artistId }
                     .map { (artistId, artistSongs) ->
                         val artistAlbums =
-                            albums
-                                .filter { it.artistId == artistId }
-                                .sortedByDescending { it.year }
+                            albumsByArtistId[artistId]
+                                ?.sortedByDescending { it.year }
+                                ?: emptyList()
                         val sample = artistSongs.first()
                         Artist(
                             id = artistId,

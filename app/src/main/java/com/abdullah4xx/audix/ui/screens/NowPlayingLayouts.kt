@@ -318,38 +318,58 @@ fun AppleLiquidNowPlayingScreen(
                                 .aspectRatio(1f)
                                 .pointerInput(song.id) {
                                     var crossedSkip = false
+                                    var dragDy = 0f
                                     val skipThresholdPx = 78.dp.toPx()
+                                    val dismissThresholdPx = 110.dp.toPx()
                                     detectDragGestures(
-                                        onDragStart = { crossedSkip = false },
+                                        onDragStart = {
+                                            crossedSkip = false
+                                            dragDy = 0f
+                                        },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
+                                            dragDy += dragAmount.y
                                             artScope.launch {
-                                                val nextSwipe = (artSwipeX.value + dragAmount.x * 0.72f).coerceIn(-120.dp.toPx(), 120.dp.toPx())
-                                                artSwipeX.snapTo(nextSwipe)
+                                                if (abs(dragDy) > abs(artSwipeX.value) * 1.3f && dragDy > 14.dp.toPx()) {
+                                                    dismissOffsetY.snapTo((dismissOffsetY.value + dragAmount.y).coerceIn(0f, 540f))
+                                                } else {
+                                                    val nextSwipe = (artSwipeX.value + dragAmount.x * 0.72f).coerceIn(-120.dp.toPx(), 120.dp.toPx())
+                                                    artSwipeX.snapTo(nextSwipe)
+                                                    if (!crossedSkip && abs(nextSwipe) > skipThresholdPx) {
+                                                        crossedSkip = true
+                                                        LiquidGlassHaptics.tick(view)
+                                                    }
+                                                }
                                                 tiltX.snapTo((tiltX.value + dragAmount.x * 0.08f).coerceIn(-12f, 12f))
                                                 tiltY.snapTo((tiltY.value - dragAmount.y * 0.08f).coerceIn(-12f, 12f))
-                                                if (!crossedSkip && abs(nextSwipe) > skipThresholdPx) {
-                                                    crossedSkip = true
-                                                    LiquidGlassHaptics.tick(view)
-                                                }
                                             }
                                         },
                                         onDragEnd = {
                                             val dx = artSwipeX.value
-                                            if (dx < -skipThresholdPx) {
-                                                LiquidGlassHaptics.snapThreshold(view)
-                                                viewModel.skipToNext()
-                                            } else if (dx > skipThresholdPx) {
-                                                LiquidGlassHaptics.snapThreshold(view)
-                                                viewModel.skipToPrevious()
-                                            } else if (abs(tiltX.value) > 4f || abs(tiltY.value) > 4f) {
-                                                LiquidGlassHaptics.snapThreshold(view)
+                                            when {
+                                                dismissOffsetY.value > dismissThresholdPx -> {
+                                                    LiquidGlassHaptics.snapThreshold(view)
+                                                    onClose()
+                                                }
+                                                dx < -skipThresholdPx -> {
+                                                    LiquidGlassHaptics.snapThreshold(view)
+                                                    viewModel.skipToNext()
+                                                }
+                                                dx > skipThresholdPx -> {
+                                                    LiquidGlassHaptics.snapThreshold(view)
+                                                    viewModel.skipToPrevious()
+                                                }
+                                                abs(tiltX.value) > 4f || abs(tiltY.value) > 4f -> {
+                                                    LiquidGlassHaptics.snapThreshold(view)
+                                                }
                                             }
+                                            artScope.launch { dismissOffsetY.animateTo(0f, LiquidGlassMotion.snapReboundSpring()) }
                                             artScope.launch { artSwipeX.animateTo(0f, LiquidGlassMotion.snapReboundSpring()) }
                                             artScope.launch { tiltX.animateTo(0f, LiquidGlassMotion.dropletSpring()) }
                                             artScope.launch { tiltY.animateTo(0f, LiquidGlassMotion.dropletSpring()) }
                                         },
                                         onDragCancel = {
+                                            artScope.launch { dismissOffsetY.animateTo(0f, LiquidGlassMotion.snapReboundSpring()) }
                                             artScope.launch { artSwipeX.animateTo(0f, LiquidGlassMotion.snapReboundSpring()) }
                                             artScope.launch { tiltX.animateTo(0f, LiquidGlassMotion.dropletSpring()) }
                                             artScope.launch { tiltY.animateTo(0f, LiquidGlassMotion.dropletSpring()) }
@@ -1256,7 +1276,7 @@ fun EditorialInkletNowPlayingBody(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(22.dp)
+                        .height(38.dp)
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(
                                 onVerticalDrag = { change, dragAmount ->
@@ -1288,16 +1308,17 @@ fun EditorialInkletNowPlayingBody(
                 Box(
                     modifier =
                         Modifier
-                            .width(34.dp)
-                            .height(2.dp)
+                            .width(38.dp)
+                            .height(3.dp)
                             .clip(CircleShape)
-                            .background(onBg.copy(alpha = 0.25f)),
+                            .background(onBg.copy(alpha = 0.28f)),
                 )
             }
 
             Spacer(modifier = Modifier.weight(0.50f).heightIn(min = 6.dp))
 
-            // Freely floating vinyl turntable with live animated swinging chalk tonearm
+            // Freely floating vinyl turntable with live animated swinging chalk tonearm & swipe-to-skip/dismiss
+            val vinylSwipeX = remember { Animatable(0f) }
             ChalkVinylStage(
                 isPlaying = playbackState.isPlaying,
                 seed = song.id.hashCode(),
@@ -1306,7 +1327,62 @@ fun EditorialInkletNowPlayingBody(
                     Modifier
                         .widthIn(max = 334.dp)
                         .fillMaxWidth(0.90f)
-                        .aspectRatio(1f),
+                        .aspectRatio(1f)
+                        .pointerInput(song.id) {
+                            var crossedSkip = false
+                            var dragDy = 0f
+                            val skipThresholdPx = 74.dp.toPx()
+                            val dismissThresholdPx = 110.dp.toPx()
+                            detectDragGestures(
+                                onDragStart = {
+                                    crossedSkip = false
+                                    dragDy = 0f
+                                },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    dragDy += dragAmount.y
+                                    scope.launch {
+                                        if (abs(dragDy) > abs(vinylSwipeX.value) * 1.3f && dragDy > 14.dp.toPx()) {
+                                            dismissOffsetY.snapTo((dismissOffsetY.value + dragAmount.y).coerceIn(0f, 520f))
+                                        } else {
+                                            val nextX = (vinylSwipeX.value + dragAmount.x * 0.75f).coerceIn(-120.dp.toPx(), 120.dp.toPx())
+                                            vinylSwipeX.snapTo(nextX)
+                                            if (!crossedSkip && abs(nextX) > skipThresholdPx) {
+                                                crossedSkip = true
+                                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                            }
+                                        }
+                                    }
+                                },
+                                onDragEnd = {
+                                    val dx = vinylSwipeX.value
+                                    when {
+                                        dismissOffsetY.value > dismissThresholdPx -> {
+                                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                            onClose()
+                                        }
+                                        dx < -skipThresholdPx -> {
+                                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                            viewModel.skipToNext()
+                                        }
+                                        dx > skipThresholdPx -> {
+                                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                            viewModel.skipToPrevious()
+                                        }
+                                    }
+                                    scope.launch { dismissOffsetY.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = 340f)) }
+                                    scope.launch { vinylSwipeX.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 360f)) }
+                                },
+                                onDragCancel = {
+                                    scope.launch { dismissOffsetY.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = 340f)) }
+                                    scope.launch { vinylSwipeX.animateTo(0f, spring(dampingRatio = 0.68f, stiffness = 340f)) }
+                                },
+                            )
+                        }
+                        .graphicsLayer {
+                            translationX = vinylSwipeX.value * 0.45f
+                            rotationZ = (vinylSwipeX.value / 14f).coerceIn(-9f, 9f)
+                        },
             ) {
                 InkCoverArt(
                     uri = song.albumArtUri,

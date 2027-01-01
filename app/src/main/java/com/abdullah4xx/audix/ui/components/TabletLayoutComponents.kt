@@ -67,7 +67,6 @@ fun TabletNavigationRail(
     isDark: Boolean,
     onSelectDestination: (RootDestination) -> Unit,
     onOpenAudioDevices: () -> Unit,
-    onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier.fillMaxHeight()) {
@@ -153,21 +152,6 @@ fun TabletNavigationRail(
             )
 
             Spacer(modifier = Modifier.weight(1f))
-
-            TabletRailItem(
-                label = stringResource(R.string.tablet_toggle_theme),
-                selected = false,
-                onClick = onToggleTheme,
-                modifier = Modifier.testTag("tablet_rail_theme_toggle"),
-                icon = { tint ->
-                    AuxioThemedIcon(
-                        icon = if (isDark) AuxioIcon.LightMode else AuxioIcon.DarkMode,
-                        contentDescription = stringResource(R.string.tablet_toggle_theme),
-                        tint = tint,
-                        modifier = Modifier.size(22.dp),
-                    )
-                },
-            )
         }
         VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     }

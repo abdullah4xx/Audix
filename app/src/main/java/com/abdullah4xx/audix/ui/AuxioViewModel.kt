@@ -1369,64 +1369,101 @@ class AuxioViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun sortedSongs(songs: List<Song>, option: SortOption, intelligent: Boolean): List<Song> {
-        val comparator =
+        if (songs.size <= 1) return songs
+        val sorted =
             when (option.field) {
-                SortField.NAME -> compareBy<Song> { sortKey(it.title, intelligent) }
-                SortField.ARTIST -> compareBy { sortKey(it.artist, intelligent) }
-                SortField.ALBUM -> compareBy { sortKey(it.album, intelligent) }
-                SortField.DATE -> compareBy { it.year }
-                SortField.DURATION -> compareBy { it.durationMs }
-                SortField.TRACK -> compareBy({ it.discNumber }, { it.trackNumber })
-                SortField.DATE_ADDED -> compareBy { it.dateAddedSec }
-                SortField.SONG_COUNT -> compareBy { sortKey(it.title, intelligent) }
+                SortField.NAME -> {
+                    val keys = java.util.IdentityHashMap<Song, String>(songs.size)
+                    for (s in songs) keys[s] = sortKey(s.title, intelligent)
+                    songs.sortedWith(compareBy { keys[it] ?: "" })
+                }
+                SortField.ARTIST -> {
+                    val keys = java.util.IdentityHashMap<Song, String>(songs.size)
+                    for (s in songs) keys[s] = sortKey(s.artist, intelligent)
+                    songs.sortedWith(compareBy { keys[it] ?: "" })
+                }
+                SortField.ALBUM -> {
+                    val keys = java.util.IdentityHashMap<Song, String>(songs.size)
+                    for (s in songs) keys[s] = sortKey(s.album, intelligent)
+                    songs.sortedWith(compareBy { keys[it] ?: "" })
+                }
+                SortField.DATE -> songs.sortedBy { it.year }
+                SortField.DURATION -> songs.sortedBy { it.durationMs }
+                SortField.TRACK -> songs.sortedWith(compareBy({ it.discNumber }, { it.trackNumber }))
+                SortField.DATE_ADDED -> songs.sortedBy { it.dateAddedSec }
+                SortField.SONG_COUNT -> {
+                    val keys = java.util.IdentityHashMap<Song, String>(songs.size)
+                    for (s in songs) keys[s] = sortKey(s.title, intelligent)
+                    songs.sortedWith(compareBy { keys[it] ?: "" })
+                }
             }
-        return songs.sortedWith(if (option.ascending) comparator else comparator.reversed())
+        return if (option.ascending) sorted else sorted.asReversed()
     }
 
     fun sortedAlbums(albums: List<Album>, option: SortOption, intelligent: Boolean): List<Album> {
-        val comparator =
+        if (albums.size <= 1) return albums
+        val sorted =
             when (option.field) {
-                SortField.NAME -> compareBy<Album> { sortKey(it.title, intelligent) }
-                SortField.ARTIST -> compareBy { sortKey(it.artist, intelligent) }
-                SortField.DATE -> compareBy { it.year }
-                SortField.DURATION -> compareBy { it.totalDurationMs }
-                SortField.SONG_COUNT -> compareBy { it.songCount }
-                else -> compareBy { sortKey(it.title, intelligent) }
+                SortField.ARTIST -> {
+                    val keys = java.util.IdentityHashMap<Album, String>(albums.size)
+                    for (a in albums) keys[a] = sortKey(a.artist, intelligent)
+                    albums.sortedWith(compareBy { keys[it] ?: "" })
+                }
+                SortField.DATE -> albums.sortedBy { it.year }
+                SortField.DURATION -> albums.sortedBy { it.totalDurationMs }
+                SortField.SONG_COUNT -> albums.sortedBy { it.songCount }
+                else -> {
+                    val keys = java.util.IdentityHashMap<Album, String>(albums.size)
+                    for (a in albums) keys[a] = sortKey(a.title, intelligent)
+                    albums.sortedWith(compareBy { keys[it] ?: "" })
+                }
             }
-        return albums.sortedWith(if (option.ascending) comparator else comparator.reversed())
+        return if (option.ascending) sorted else sorted.asReversed()
     }
 
     fun sortedArtists(artists: List<Artist>, option: SortOption, intelligent: Boolean): List<Artist> {
-        val comparator =
+        if (artists.size <= 1) return artists
+        val sorted =
             when (option.field) {
-                SortField.NAME -> compareBy<Artist> { sortKey(it.name, intelligent) }
-                SortField.SONG_COUNT -> compareBy { it.songs.size }
-                SortField.DURATION -> compareBy { it.totalDurationMs }
-                else -> compareBy { sortKey(it.name, intelligent) }
+                SortField.SONG_COUNT -> artists.sortedBy { it.songs.size }
+                SortField.DURATION -> artists.sortedBy { it.totalDurationMs }
+                else -> {
+                    val keys = java.util.IdentityHashMap<Artist, String>(artists.size)
+                    for (a in artists) keys[a] = sortKey(a.name, intelligent)
+                    artists.sortedWith(compareBy { keys[it] ?: "" })
+                }
             }
-        return artists.sortedWith(if (option.ascending) comparator else comparator.reversed())
+        return if (option.ascending) sorted else sorted.asReversed()
     }
 
     fun sortedGenres(genres: List<Genre>, option: SortOption, intelligent: Boolean): List<Genre> {
-        val comparator =
+        if (genres.size <= 1) return genres
+        val sorted =
             when (option.field) {
-                SortField.NAME -> compareBy<Genre> { sortKey(it.name, intelligent) }
-                SortField.SONG_COUNT -> compareBy { it.songs.size }
-                SortField.DURATION -> compareBy { it.totalDurationMs }
-                else -> compareBy { sortKey(it.name, intelligent) }
+                SortField.SONG_COUNT -> genres.sortedBy { it.songs.size }
+                SortField.DURATION -> genres.sortedBy { it.totalDurationMs }
+                else -> {
+                    val keys = java.util.IdentityHashMap<Genre, String>(genres.size)
+                    for (g in genres) keys[g] = sortKey(g.name, intelligent)
+                    genres.sortedWith(compareBy { keys[it] ?: "" })
+                }
             }
-        return genres.sortedWith(if (option.ascending) comparator else comparator.reversed())
+        return if (option.ascending) sorted else sorted.asReversed()
     }
 
     fun sortedFolders(folders: List<MusicFolder>, option: SortOption, intelligent: Boolean): List<MusicFolder> {
-        val comparator =
+        if (folders.size <= 1) return folders
+        val sorted =
             when (option.field) {
-                SortField.NAME -> compareBy<MusicFolder> { sortKey(it.name, intelligent) }
-                SortField.SONG_COUNT -> compareBy { it.songs.size }
-                SortField.DURATION -> compareBy { it.totalDurationMs }
-                else -> compareBy { sortKey(it.name, intelligent) }
+                SortField.SONG_COUNT -> folders.sortedBy { it.songs.size }
+                SortField.DURATION -> folders.sortedBy { it.totalDurationMs }
+                else -> {
+                    val keys = java.util.IdentityHashMap<MusicFolder, String>(folders.size)
+                    for (f in folders) keys[f] = sortKey(f.name, intelligent)
+                    folders.sortedWith(compareBy { keys[it] ?: "" })
+                }
             }
-        return folders.sortedWith(if (option.ascending) comparator else comparator.reversed())
+        return if (option.ascending) sorted else sorted.asReversed()
     }
 
     fun sortedPlaylists(
@@ -1434,14 +1471,18 @@ class AuxioViewModel(application: Application) : AndroidViewModel(application) {
         option: SortOption,
         intelligent: Boolean,
     ): List<Playlist> {
-        val comparator =
+        if (items.size <= 1) return items
+        val sorted =
             when (option.field) {
-                SortField.NAME -> compareBy<Playlist> { sortKey(it.name, intelligent) }
-                SortField.SONG_COUNT -> compareBy { it.songIds.size }
-                SortField.DATE_ADDED -> compareBy { it.createdAtMs }
-                else -> compareBy { sortKey(it.name, intelligent) }
+                SortField.SONG_COUNT -> items.sortedBy { it.songIds.size }
+                SortField.DATE_ADDED -> items.sortedBy { it.createdAtMs }
+                else -> {
+                    val keys = java.util.IdentityHashMap<Playlist, String>(items.size)
+                    for (p in items) keys[p] = sortKey(p.name, intelligent)
+                    items.sortedWith(compareBy { keys[it] ?: "" })
+                }
             }
-        return items.sortedWith(if (option.ascending) comparator else comparator.reversed())
+        return if (option.ascending) sorted else sorted.asReversed()
     }
 
     fun refreshBluetoothDevices(requestBleScan: Boolean = false) {

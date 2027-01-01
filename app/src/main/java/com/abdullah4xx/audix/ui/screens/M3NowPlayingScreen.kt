@@ -152,7 +152,11 @@ fun M3NowPlayingScreen(
             modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationY = dismissOffsetY.value.coerceAtLeast(0f)
+                    val dy = dismissOffsetY.value.coerceAtLeast(0f)
+                    val shrink = 1f - (dy / 2200f).coerceIn(0f, 0.06f)
+                    translationY = dy
+                    scaleX = shrink
+                    scaleY = shrink
                 },
     ) {
         M3ExpressiveBackdrop(
@@ -170,8 +174,8 @@ fun M3NowPlayingScreen(
                     .padding(horizontal = AuxioSpace.lg, vertical = AuxioSpace.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Swipe-down grabber handle & calm top bar
-            Box(
+            // Swipe-down grabber handle + top header unified dismiss gesture band
+            Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -198,73 +202,73 @@ fun M3NowPlayingScreen(
                                 },
                             )
                         },
-                contentAlignment = Alignment.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     modifier =
                         Modifier
-                            .padding(top = 2.dp, bottom = 10.dp)
-                            .size(width = 40.dp, height = 4.dp)
+                            .padding(top = 4.dp, bottom = 12.dp)
+                            .size(width = 44.dp, height = 4.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.32f)),
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.34f)),
                 )
-            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
-            ) {
-                M3TonalCircleButton(
-                    onClick = onClose,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.testTag("topbar_back_button"),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
                 ) {
-                    AuxioThemedIcon(
-                        icon = AuxioIcon.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                    M3TonalCircleButton(
+                        onClick = onClose,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.testTag("topbar_back_button"),
+                    ) {
+                        AuxioThemedIcon(
+                            icon = AuxioIcon.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = stringResource(R.string.lbl_playback),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.lbl_playback),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
 
-                M3TonalCircleButton(
-                    onClick = { viewModel.openSheet(ActiveSheet.SongDetail(song)) },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.testTag("now_playing_info"),
-                ) {
-                    AuxioThemedIcon(
-                        icon = AuxioIcon.Info,
-                        contentDescription = stringResource(R.string.lbl_details),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                    M3TonalCircleButton(
+                        onClick = { viewModel.openSheet(ActiveSheet.SongDetail(song)) },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.testTag("now_playing_info"),
+                    ) {
+                        AuxioThemedIcon(
+                            icon = AuxioIcon.Info,
+                            contentDescription = stringResource(R.string.lbl_details),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
 
-                M3TonalCircleButton(
-                    onClick = onOpenQueue,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.testTag("now_playing_queue_button"),
-                ) {
-                    AuxioThemedIcon(
-                        icon = AuxioIcon.QueueMusic,
-                        contentDescription = stringResource(R.string.lbl_queue),
-                        modifier = Modifier.size(20.dp),
-                    )
+                    M3TonalCircleButton(
+                        onClick = onOpenQueue,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.testTag("now_playing_queue_button"),
+                    ) {
+                        AuxioThemedIcon(
+                            icon = AuxioIcon.QueueMusic,
+                            contentDescription = stringResource(R.string.lbl_queue),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
 

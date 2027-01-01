@@ -463,11 +463,6 @@ private fun AuxioInkApp(
                             isDark = resolvedDark,
                             onSelectDestination = { viewModel.selectRoot(it) },
                             onOpenAudioDevices = { viewModel.openSheet(ActiveSheet.AudioDevices) },
-                            onToggleTheme = {
-                                viewModel.updateSettings { current ->
-                                    current.copy(themeMode = if (resolvedDark) ThemeMode.LIGHT else ThemeMode.DARK)
-                                }
-                            },
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -644,6 +639,7 @@ private fun AuxioInkApp(
                             },
                             onTogglePlay = { viewModel.togglePlayPause() },
                             onNext = { viewModel.skipToNext() },
+                            onPrevious = { viewModel.skipToPrevious() },
                             modifier =
                                 Modifier
                                     .align(androidx.compose.ui.Alignment.BottomCenter)
@@ -662,11 +658,6 @@ private fun AuxioInkApp(
                         onExpandedChange = { dockMenuExpanded = it },
                         onSelectDestination = { viewModel.selectRoot(it) },
                         onOpenSettingsCategory = { viewModel.openSettings(it) },
-                        onToggleTheme = {
-                            viewModel.updateSettings { current ->
-                                current.copy(themeMode = if (resolvedDark) ThemeMode.LIGHT else ThemeMode.DARK)
-                            }
-                        },
                         onOpenAudioDevices = {
                             dockMenuExpanded = false
                             viewModel.openSheet(ActiveSheet.AudioDevices)

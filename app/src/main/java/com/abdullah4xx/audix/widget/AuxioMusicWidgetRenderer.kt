@@ -71,8 +71,91 @@ data class WidgetThreeLines(
 object AuxioMusicWidgetRenderer {
     private val shellCache = LruCache<String, Bitmap>(4)
     private val artCache = LruCache<String, Bitmap>(6)
+    private val artAccentCache = LruCache<String, Int>(24)
     private val lrcCache = LruCache<String, List<Pair<Long, String>>>(12)
     private val lrcMissingMarker = emptyList<Pair<Long, String>>()
+
+    fun resolveHarmonizedPalette(
+        context: Context,
+        artUriString: String,
+    ): WidgetPalette {
+        val base = resolveSystemPalette(context)
+        if (artUriString.isBlank()) return base
+
+        val cacheKey = "${artUriString}_${base.isDark}"
+        val extracted =
+            artAccentCache.get(cacheKey) ?: run {
+                val thumb = decodeHighResAlbumArt(context, artUriString, 40)
+                val dominant = thumb?.let { extractVibrantColor(it) }
+                if (thumb != null && !thumb.isRecycled) {
+                    thumb.recycle()
+                }
+                val resolved =
+                    if (dominant != null) harmonizeAccentColor(dominant, base.accent, base.isDark)
+                    else base.accent
+                artAccentCache.put(cacheKey, resolved)
+                resolved
+            }
+
+        if (extracted == base.accent) return base
+        val accentBright = ColorUtils.blendARGB(extracted, Color.WHITE, if (base.isDark) 0.16f else 0.09f)
+        val onAccent =
+            if (ColorUtils.calculateLuminance(extracted) > 0.34) 0xFF0A110C.toInt()
+            else 0xFFFFFFFF.toInt()
+        return base.copy(
+            accent = extracted,
+            accentBright = accentBright,
+            onAccent = onAccent,
+        )
+    }
+
+    internal fun harmonizeAccentColor(
+        sampledArtColor: Int,
+        systemAccent: Int,
+        isDark: Boolean,
+    ): Int {
+        val artHsl = FloatArray(3)
+        ColorUtils.colorToHSL(sampledArtColor, artHsl)
+        if (artHsl[1] < 0.16f) return systemAccent
+        val blended = ColorUtils.blendARGB(sampledArtColor, systemAccent, 0.30f)
+        val outHsl = FloatArray(3)
+        ColorUtils.colorToHSL(blended, outHsl)
+        outHsl[1] = outHsl[1].coerceIn(0.42f, 0.88f)
+        outHsl[2] = if (isDark) outHsl[2].coerceIn(0.56f, 0.74f) else outHsl[2].coerceIn(0.32f, 0.50f)
+        return ColorUtils.HSLToColor(outHsl)
+    }
+
+    private fun extractVibrantColor(bitmap: Bitmap): Int? {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= 0 || h <= 0) return null
+        val step = (minOf(w, h) / 14).coerceAtLeast(1)
+        val hsv = FloatArray(3)
+        var bestScore = 0f
+        var bestColor: Int? = null
+        var y = 0
+        while (y < h) {
+            var x = 0
+            while (x < w) {
+                val px = bitmap.getPixel(x, y)
+                if (Color.alpha(px) >= 160) {
+                    Color.colorToHSV(px, hsv)
+                    val sat = hsv[1]
+                    val value = hsv[2]
+                    if (sat >= 0.22f && value in 0.18f..0.94f) {
+                        val score = sat * 1.4f + (1f - kotlin.math.abs(value - 0.62f))
+                        if (score > bestScore) {
+                            bestScore = score
+                            bestColor = px
+                        }
+                    }
+                }
+                x += step
+            }
+            y += step
+        }
+        return bestColor
+    }
 
     fun resolveSystemPalette(context: Context): WidgetPalette {
         val isDark =

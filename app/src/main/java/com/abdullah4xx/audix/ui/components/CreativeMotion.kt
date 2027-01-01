@@ -103,23 +103,29 @@ fun Modifier.creativeItemEntrance(
     maxStaggerSteps: Int = 8,
 ): Modifier = composed {
     val reduceMotion = LocalAppReduceMotion.current
-    val progress = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    val isInitialStagger = index in 0..maxStaggerSteps
+    val progress = remember { Animatable(if (reduceMotion) 1f else if (isInitialStagger) 0f else 0.72f) }
     LaunchedEffect(reduceMotion) {
         if (reduceMotion) {
             progress.snapTo(1f)
-        } else {
-            val delayMs = (index.coerceIn(0, maxStaggerSteps) * 42L)
+        } else if (isInitialStagger) {
+            val delayMs = index * 34L
             if (delayMs > 0L) delay(delayMs)
             progress.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+            )
+        } else {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
             )
         }
     }
     this.graphicsLayer {
         val t = progress.value
         alpha = t.coerceIn(0f, 1f)
-        translationY = (1f - t) * slideDistancePx
+        translationY = (1f - t) * (if (isInitialStagger) slideDistancePx else slideDistancePx * 0.35f)
         val s = 0.96f + 0.04f * t
         scaleX = s
         scaleY = s

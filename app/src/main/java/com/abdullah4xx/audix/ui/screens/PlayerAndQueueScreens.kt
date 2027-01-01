@@ -1,5 +1,6 @@
 package com.abdullah4xx.audix.ui.screens
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -10,7 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +61,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -75,6 +78,7 @@ import com.abdullah4xx.audix.R
 import com.abdullah4xx.audix.data.AuxioSettings
 import com.abdullah4xx.audix.data.PlaybackState
 import com.abdullah4xx.audix.data.RepeatModeState
+import com.abdullah4xx.audix.data.Song
 import com.abdullah4xx.audix.data.formatDuration
 import com.abdullah4xx.audix.ui.ActiveSheet
 import com.abdullah4xx.audix.ui.AuxioViewModel
@@ -82,11 +86,14 @@ import com.abdullah4xx.audix.ui.components.AuxioTopBar
 import com.abdullah4xx.audix.ui.components.ChalkMiniEqualizer
 import com.abdullah4xx.audix.ui.components.ChalkVinylStage
 import com.abdullah4xx.audix.ui.components.ChalkWaveformRibbon
+import com.abdullah4xx.audix.ui.components.DialogButtons
 import com.abdullah4xx.audix.ui.components.InkCoverArt
+import com.abdullah4xx.audix.ui.components.InkDialogShell
 import com.abdullah4xx.audix.ui.components.InkStateMessage
 import com.abdullah4xx.audix.ui.theme.AdaptiveBadge as InkletBadge
 import com.abdullah4xx.audix.ui.theme.AdaptiveCard as InkletCard
 import com.abdullah4xx.audix.ui.theme.AdaptiveIconButton as InkletIconButton
+import com.abdullah4xx.audix.ui.theme.AdaptiveTextField
 import com.abdullah4xx.audix.ui.theme.AppVisualStyle
 import com.abdullah4xx.audix.ui.theme.AuxioIcon
 import com.abdullah4xx.audix.ui.theme.AuxioRadius
@@ -565,6 +572,15 @@ fun NowPlayingScreen(
     }
 }
 
+internal fun buildQueueOccurrenceKeys(queue: List<Song>): List<String> {
+    val counts = HashMap<Long, Int>(queue.size.coerceAtLeast(1))
+    return queue.map { song ->
+        val occ = counts.getOrDefault(song.id, 0)
+        counts[song.id] = occ + 1
+        "${song.id}#$occ"
+    }
+}
+
 @Composable
 fun QueueScreen(
     playbackState: PlaybackState,
@@ -573,15 +589,19 @@ fun QueueScreen(
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onClose)
+    val context = LocalContext.current
     val density = LocalDensity.current
     val view = LocalView.current
     val visualStyle = LocalAppVisualStyle.current
     val isLiquid = visualStyle == AppVisualStyle.LIQUID_GLASS
-    val isBlur = false
     val queueLiquidState = if (isLiquid) rememberLayerBackdrop() else null
     val rowStepPx = remember(density) { with(density) { 68.dp.toPx() } }
     var draggingIndex by remember { mutableIntStateOf(-1) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    var showSavePlaylistDialog by remember { mutableStateOf(false) }
+
+    val queueKeys = remember(playbackState.queue) { buildQueueOccurrenceKeys(playbackState.queue) }
+    val currentQueueSize by rememberUpdatedState(playbackState.queue.size)
 
     CompositionLocalProvider(
         LocalLiquidState provides (queueLiquidState ?: LocalLiquidState.current),
@@ -590,166 +610,6 @@ fun QueueScreen(
             modifier = modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-            if (isBlur) {
-                com.abdullah4xx.audix.ui.theme.BlurFloatingTopBarScaffold(
-                    topBar = { haze ->
-                        AuxioTopBar(
-                            title = stringResource(R.string.lbl_queue),
-                            subtitle = stringResource(R.string.fmt_song_count, playbackState.queue.size),
-                            showBack = true,
-                            blurHazeStateOverride = haze,
-                            onBack = onClose,
-                            actions = {
-                                if (playbackState.queue.isNotEmpty()) {
-                                    InkletIconButton(
-                                        onClick = { viewModel.clearQueue() },
-                                        variant = InkletVariant.Outline,
-                                        modifier = Modifier.testTag("queue_clear_button"),
-                                    ) {
-                                        AuxioThemedIcon(
-                                            icon = AuxioIcon.DeleteSweep,
-                                            contentDescription = stringResource(R.string.lbl_clear_queue),
-                                        )
-                                    }
-                                }
-                            },
-                        )
-                    },
-                ) { topPad ->
-                    if (playbackState.queue.isEmpty()) {
-                        InkStateMessage(
-                            title = stringResource(R.string.empty_queue_title),
-                            description = stringResource(R.string.empty_queue_desc),
-                            modifier = Modifier.fillMaxSize().padding(top = topPad),
-                        )
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                            contentPadding = PaddingValues(start = AuxioSpace.md, end = AuxioSpace.md, top = AuxioSpace.md + topPad, bottom = AuxioSpace.md),
-                            verticalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
-                        ) {
-                            itemsIndexed(
-                                items = playbackState.queue,
-                                key = { index, song -> "${song.id}_$index" },
-                            ) { index, song ->
-                                val isCurrent = index == playbackState.currentIndex
-                                val isDragging = index == draggingIndex
-                                val offsetY = if (isDragging) dragOffsetY.roundToInt() else 0
-                                val rowModifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .zIndex(if (isDragging) 2f else 0f)
-                                        .offset { IntOffset(0, offsetY) }
-                                        .clip(RoundedCornerShape(AuxioRadius.md))
-                                        .clickable { viewModel.skipToQueueIndex(index) }
-                                        .testTag("queue_item_$index")
-                                InkletCard(
-                                    modifier = rowModifier,
-                                    containerColor =
-                                        if (isCurrent) MaterialTheme.colorScheme.secondaryContainer
-                                        else MaterialTheme.colorScheme.surface,
-                                    ink =
-                                        if (isCurrent || isDragging) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.outlineVariant,
-                                    cornerRadius = AuxioRadius.md,
-                                    seed = song.id.hashCode() + index,
-                                ) {
-                                    Row(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = AuxioSpace.sm, vertical = AuxioSpace.sm),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(AuxioSpace.sm),
-                                    ) {
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .size(48.dp)
-                                                    .pointerInput(index, playbackState.queue.size) {
-                                                        detectDragGesturesAfterLongPress(
-                                                            onDragStart = {
-                                                                draggingIndex = index
-                                                                dragOffsetY = 0f
-                                                            },
-                                                            onDragEnd = {
-                                                                draggingIndex = -1
-                                                                dragOffsetY = 0f
-                                                            },
-                                                            onDragCancel = {
-                                                                draggingIndex = -1
-                                                                dragOffsetY = 0f
-                                                            },
-                                                            onDrag = { change, dragAmount ->
-                                                                change.consume()
-                                                                dragOffsetY += dragAmount.y
-                                                                val steps = (dragOffsetY / rowStepPx).toInt()
-                                                                if (steps != 0) {
-                                                                    val from = draggingIndex
-                                                                    val to =
-                                                                        (from + steps).coerceIn(
-                                                                            0,
-                                                                            playbackState.queue.lastIndex,
-                                                                        )
-                                                                    if (from != to && from >= 0) {
-                                                                        viewModel.moveQueueItem(from, to)
-                                                                        draggingIndex = to
-                                                                        dragOffsetY -= steps * rowStepPx
-                                                                    }
-                                                                }
-                                                            },
-                                                        )
-                                                    },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            AuxioThemedIcon(
-                                                icon = AuxioIcon.DragHandle,
-                                                contentDescription = stringResource(R.string.cd_drag_reorder),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = song.title,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                            Text(
-                                                text = "${song.artist} • ${formatDuration(song.durationMs)}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                        if (isCurrent) {
-                                            ChalkMiniEqualizer(isPlaying = playbackState.isPlaying)
-                                            InkletBadge(
-                                                text = stringResource(R.string.lbl_now_playing_short),
-                                                color = MaterialTheme.colorScheme.primary,
-                                                scribble = false,
-                                                seed = 755,
-                                            )
-                                        }
-                                        InkletIconButton(
-                                            onClick = { viewModel.removeQueueItem(index) },
-                                            variant = InkletVariant.Outline,
-                                            modifier = Modifier.testTag("queue_remove_$index"),
-                                        ) {
-                                            AuxioThemedIcon(
-                                                icon = AuxioIcon.Close,
-                                                contentDescription = stringResource(R.string.lbl_delete),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
             Box(modifier = Modifier.fillMaxSize()) {
                 if (isLiquid && queueLiquidState != null) {
                     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -771,6 +631,16 @@ fun QueueScreen(
                         onBack = onClose,
                         actions = {
                             if (playbackState.queue.isNotEmpty()) {
+                                InkletIconButton(
+                                    onClick = { showSavePlaylistDialog = true },
+                                    variant = InkletVariant.Outline,
+                                    modifier = Modifier.testTag("queue_save_playlist_button"),
+                                ) {
+                                    AuxioThemedIcon(
+                                        icon = AuxioIcon.PlaylistAdd,
+                                        contentDescription = stringResource(R.string.lbl_save_queue_playlist),
+                                    )
+                                }
                                 InkletIconButton(
                                     onClick = { viewModel.clearQueue() },
                                     variant = InkletVariant.Outline,
@@ -799,8 +669,11 @@ fun QueueScreen(
                         ) {
                             itemsIndexed(
                                 items = playbackState.queue,
-                                key = { index, song -> "${song.id}_$index" },
+                                key = { index, song -> queueKeys.getOrElse(index) { "${song.id}_$index" } },
+                                contentType = { _, _ -> "queue_row" },
                             ) { index, song ->
+                                val itemKey = queueKeys.getOrElse(index) { "${song.id}_$index" }
+                                val latestIndex by rememberUpdatedState(index)
                                 val isCurrent = index == playbackState.currentIndex
                                 val isDragging = index == draggingIndex
                                 val offsetY = if (isDragging) dragOffsetY.roundToInt() else 0
@@ -810,6 +683,7 @@ fun QueueScreen(
                                 val rowModifier =
                                     Modifier
                                         .fillMaxWidth()
+                                        .animateItem()
                                         .zIndex(if (isDragging) 2f else 0f)
                                         .offset { IntOffset(0, offsetY) }
                                         .then(
@@ -824,7 +698,12 @@ fun QueueScreen(
                                                         }
                                                     }
                                             } else {
-                                                Modifier
+                                                Modifier.graphicsLayer {
+                                                    if (isDragging) {
+                                                        scaleX = 1.02f
+                                                        scaleY = 1.02f
+                                                    }
+                                                }
                                             },
                                         )
                                         .clip(RoundedCornerShape(if (isLiquid) 20.dp else AuxioRadius.md))
@@ -847,11 +726,11 @@ fun QueueScreen(
                                             modifier =
                                                 Modifier
                                                     .size(48.dp)
-                                                    .pointerInput(index, playbackState.queue.size) {
-                                                        detectDragGesturesAfterLongPress(
+                                                    .pointerInput(itemKey) {
+                                                        detectDragGestures(
                                                             onDragStart = {
                                                                 if (isLiquid) LiquidGlassHaptics.snapThreshold(view)
-                                                                draggingIndex = index
+                                                                draggingIndex = latestIndex
                                                                 dragOffsetY = 0f
                                                             },
                                                             onDragEnd = {
@@ -869,12 +748,9 @@ fun QueueScreen(
                                                                 val steps = (dragOffsetY / rowStepPx).toInt()
                                                                 if (steps != 0) {
                                                                     val from = draggingIndex
-                                                                    val to =
-                                                                        (from + steps).coerceIn(
-                                                                            0,
-                                                                            playbackState.queue.lastIndex,
-                                                                        )
-                                                                    if (from != to && from >= 0) {
+                                                                    val lastIdx = (currentQueueSize - 1).coerceAtLeast(0)
+                                                                    val to = (from + steps).coerceIn(0, lastIdx)
+                                                                    if (from != to && from in 0..lastIdx) {
                                                                         if (isLiquid) LiquidGlassHaptics.tick(view)
                                                                         viewModel.moveQueueItem(from, to)
                                                                         draggingIndex = to
@@ -889,7 +765,9 @@ fun QueueScreen(
                                             AuxioThemedIcon(
                                                 icon = AuxioIcon.DragHandle,
                                                 contentDescription = stringResource(R.string.cd_drag_reorder),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint =
+                                                    if (isDragging) MaterialTheme.colorScheme.primary
+                                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                         Column(modifier = Modifier.weight(1f)) {
@@ -977,6 +855,45 @@ fun QueueScreen(
                     }
                 }
             }
+
+            if (showSavePlaylistDialog) {
+                val defaultQueueName =
+                    stringResource(
+                        R.string.fmt_queue_default_name,
+                        playbackState.queue.size,
+                    )
+                val savedMsg = stringResource(R.string.msg_queue_saved_playlist)
+                var playlistName by remember { mutableStateOf(defaultQueueName) }
+                InkDialogShell(
+                    title = stringResource(R.string.lbl_save_queue_playlist),
+                    onDismiss = { showSavePlaylistDialog = false },
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AuxioSpace.md)) {
+                        AdaptiveTextField(
+                            value = playlistName,
+                            onValueChange = { playlistName = it },
+                            label = { Text(stringResource(R.string.lbl_name)) },
+                            singleLine = true,
+                            cornerRadius = AuxioRadius.md,
+                            modifier = Modifier.fillMaxWidth().testTag("queue_playlist_name_input"),
+                            seed = 7701,
+                        )
+                        DialogButtons(
+                            cancelLabel = stringResource(R.string.lbl_cancel),
+                            confirmLabel = stringResource(R.string.lbl_save),
+                            onCancel = { showSavePlaylistDialog = false },
+                            confirmEnabled = playlistName.isNotBlank(),
+                            onConfirm = {
+                                val songsCopy = playbackState.queue.toList()
+                                if (songsCopy.isNotEmpty()) {
+                                    viewModel.createPlaylist(playlistName.trim(), songsCopy)
+                                    Toast.makeText(context, savedMsg, Toast.LENGTH_SHORT).show()
+                                }
+                                showSavePlaylistDialog = false
+                            },
+                        )
+                    }
+                }
             }
         }
     }

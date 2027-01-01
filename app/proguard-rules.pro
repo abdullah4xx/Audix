@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+-keep class com.yausername.** { *; }
+-dontwarn com.yausername.**
+-keep class androidx.media3.** { *; }
+-keepclassmembers class * extends androidx.room.RoomDatabase { *; }
+-keep class com.abdullah4xx.audix.widget.AuxioMusicWidgetProvider { *; }
+-dontwarn com.fasterxml.jackson.**
+-dontwarn org.apache.commons.**

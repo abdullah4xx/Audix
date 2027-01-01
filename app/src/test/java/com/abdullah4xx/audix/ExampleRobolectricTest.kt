@@ -384,4 +384,150 @@ class ExampleRobolectricTest {
     assertTrue(com.abdullah4xx.audix.data.YtDlpAudioDownloader.shouldEmbedThumbnail(com.abdullah4xx.audix.data.AudioLinkFormat.FLAC))
     assertFalse(com.abdullah4xx.audix.data.YtDlpAudioDownloader.shouldEmbedThumbnail(com.abdullah4xx.audix.data.AudioLinkFormat.OPUS))
   }
+
+  @Test
+  fun `ytdlp download metrics parse percentage total and fraction bytes cleanly`() {
+    val pctMetrics =
+      com.abdullah4xx.audix.data.YtDlpAudioDownloader.parseDownloadMetrics(
+        rawLine = "[download]  48.5% of ~10.00MiB at  1.50MiB/s ETA 00:03",
+        callbackProgress = 48.0f,
+      )
+    assertEquals(48.5f, pctMetrics.progress, 0.01f)
+    assertEquals(10L * 1024L * 1024L, pctMetrics.totalBytes)
+    assertTrue(pctMetrics.downloadedBytes > 4_800_000L)
+
+    val fracMetrics =
+      com.abdullah4xx.audix.data.YtDlpAudioDownloader.parseDownloadMetrics(
+        rawLine = "6.00MiB / 12.00MiB",
+        callbackProgress = 0f,
+        tempDirDiskBytes = 7L * 1024L * 1024L,
+      )
+    assertEquals(50f, fracMetrics.progress, 0.1f)
+    assertEquals(12L * 1024L * 1024L, fracMetrics.totalBytes)
+    assertEquals(7L * 1024L * 1024L, fracMetrics.downloadedBytes)
+
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val dirA = com.abdullah4xx.audix.data.YtDlpAudioDownloader.taskTempDir(context, "task-123")
+    val dirB = com.abdullah4xx.audix.data.YtDlpAudioDownloader.taskTempDir(context, "task-123")
+    assertEquals(dirA.absolutePath, dirB.absolutePath)
+  }
+
+  @Test
+  fun `download manager enforces network modes, formatting, and concurrency bounds`() {
+    assertFalse(
+      com.abdullah4xx.audix.data.AudioDownloadManager.evaluateNetworkAllowed(
+        hasInternet = false,
+        hasWifiOrEthernet = true,
+        hasCellular = true,
+        mode = com.abdullah4xx.audix.data.DownloadNetworkMode.WIFI_AND_DATA,
+      ),
+    )
+    assertTrue(
+      com.abdullah4xx.audix.data.AudioDownloadManager.evaluateNetworkAllowed(
+        hasInternet = true,
+        hasWifiOrEthernet = true,
+        hasCellular = false,
+        mode = com.abdullah4xx.audix.data.DownloadNetworkMode.WIFI_ONLY,
+      ),
+    )
+    assertFalse(
+      com.abdullah4xx.audix.data.AudioDownloadManager.evaluateNetworkAllowed(
+        hasInternet = true,
+        hasWifiOrEthernet = false,
+        hasCellular = true,
+        mode = com.abdullah4xx.audix.data.DownloadNetworkMode.WIFI_ONLY,
+      ),
+    )
+    assertTrue(
+      com.abdullah4xx.audix.data.AudioDownloadManager.evaluateNetworkAllowed(
+        hasInternet = true,
+        hasWifiOrEthernet = false,
+        hasCellular = true,
+        mode = com.abdullah4xx.audix.data.DownloadNetworkMode.DATA_ONLY,
+      ),
+    )
+
+    val label =
+      com.abdullah4xx.audix.data.AudioDownloadManager.formatDownloadProgressLabel(
+        downloadedBytes = 3L * 1024L * 1024L,
+        totalBytes = 10L * 1024L * 1024L,
+        progress = 30f,
+      )
+    assertEquals("3.0 MB / 10.0 MB · 30%", label)
+
+    val pausedTask =
+      com.abdullah4xx.audix.data.AudioDownloadTask(
+        id = "t1",
+        url = "https://youtu.be/abc",
+        title = "Track",
+        format = com.abdullah4xx.audix.data.AudioLinkFormat.M4A,
+        quality = com.abdullah4xx.audix.data.AudioLinkQuality.Q320,
+        status = com.abdullah4xx.audix.data.DownloadTaskStatus.PAUSED,
+      )
+    assertFalse(pausedTask.isActive)
+    assertTrue(pausedTask.canResume)
+
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    com.abdullah4xx.audix.data.AudioDownloadManager.updateSettings(context) {
+      it.copy(
+        networkMode = com.abdullah4xx.audix.data.DownloadNetworkMode.WIFI_ONLY,
+        maxConcurrent = 99,
+      )
+    }
+    assertEquals(4, com.abdullah4xx.audix.data.AudioDownloadManager.settings.value.maxConcurrent)
+    assertEquals(
+      com.abdullah4xx.audix.data.DownloadNetworkMode.WIFI_ONLY,
+      com.abdullah4xx.audix.data.AudioDownloadManager.settings.value.networkMode,
+    )
+  }
+
+  @Test
+  fun `queue occurrence keys preserve uniqueness when tracks repeat`() {
+    val mkSong = { id: Long ->
+      com.abdullah4xx.audix.data.Song(
+        id = id,
+        title = "Track $id",
+        artist = "Artist",
+        artistId = 1L,
+        album = "Album",
+        albumId = 1L,
+        genre = "",
+        durationMs = 120_000L,
+        trackNumber = id.toInt(),
+        discNumber = 1,
+        year = 2025,
+        dateAddedSec = 1L,
+        sizeBytes = 1024L,
+        mimeType = "audio/mpeg",
+        path = "",
+        contentUri = android.net.Uri.EMPTY,
+        albumArtUri = null,
+      )
+    }
+    val keys =
+      com.abdullah4xx.audix.ui.screens.buildQueueOccurrenceKeys(
+        listOf(mkSong(10L), mkSong(20L), mkSong(10L)),
+      )
+    assertEquals(listOf("10#0", "20#0", "10#1"), keys)
+  }
+
+  @Test
+  fun `widget accent harmonization preserves contrast and rejects neutral gray art`() {
+    val systemAccent = 0xFF3366CC.toInt()
+    val gray = 0xFF7A7A7A.toInt()
+    assertEquals(
+      systemAccent,
+      com.abdullah4xx.audix.widget.AuxioMusicWidgetRenderer.harmonizeAccentColor(gray, systemAccent, isDark = true),
+    )
+
+    val vibrantGold = 0xFFFFAA00.toInt()
+    val darkHarmonized =
+      com.abdullah4xx.audix.widget.AuxioMusicWidgetRenderer.harmonizeAccentColor(vibrantGold, systemAccent, isDark = true)
+    val lightHarmonized =
+      com.abdullah4xx.audix.widget.AuxioMusicWidgetRenderer.harmonizeAccentColor(vibrantGold, systemAccent, isDark = false)
+    val darkHsl = FloatArray(3).also { androidx.core.graphics.ColorUtils.colorToHSL(darkHarmonized, it) }
+    val lightHsl = FloatArray(3).also { androidx.core.graphics.ColorUtils.colorToHSL(lightHarmonized, it) }
+    assertTrue("Dark accent luminance should stay readable", darkHsl[2] in 0.54f..0.76f)
+    assertTrue("Light accent luminance should stay readable", lightHsl[2] in 0.30f..0.52f)
+  }
 }

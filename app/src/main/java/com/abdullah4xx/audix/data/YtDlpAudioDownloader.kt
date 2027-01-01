@@ -11,7 +11,7 @@ import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import java.io.File
-import java.util.UUID
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,6 +23,8 @@ sealed interface AudioDownloadState {
     data class Downloading(
         val progress: Float,
         val etaSeconds: Long,
+        val downloadedBytes: Long,
+        val totalBytes: Long,
         val detail: String,
     ) : AudioDownloadState
     data object Converting : AudioDownloadState
@@ -30,6 +32,7 @@ sealed interface AudioDownloadState {
     data class Done(
         val fileName: String,
         val savedUri: Uri?,
+        val fileSizeBytes: Long,
     ) : AudioDownloadState
     data object Cancelled : AudioDownloadState
     data class Error(val message: String) : AudioDownloadState
@@ -41,9 +44,20 @@ enum class YtDlpUpdateResult {
     FAILED,
 }
 
+internal data class ParsedDownloadMetrics(
+    val progress: Float,
+    val downloadedBytes: Long,
+    val totalBytes: Long,
+)
+
 object YtDlpAudioDownloader {
     private val initMutex = Mutex()
     @Volatile private var initialized = false
+
+    private val PROGRESS_PCT_TOTAL_REGEX =
+        Regex("""(\d+(?:\.\d+)?)%\s+of\s+~?\s*([\d.]+)\s*(GiB|MiB|KiB|GB|MB|KB|B)\b""", RegexOption.IGNORE_CASE)
+    private val FRACTION_BYTES_REGEX =
+        Regex("""([\d.]+)\s*(GiB|MiB|KiB|GB|MB|KB|B)\s*/\s*([\d.]+)\s*(GiB|MiB|KiB|GB|MB|KB|B)\b""", RegexOption.IGNORE_CASE)
 
     internal fun audioFormatArg(format: AudioLinkFormat): String =
         when (format) {
@@ -79,6 +93,97 @@ object YtDlpAudioDownloader {
     internal fun shouldEmbedThumbnail(format: AudioLinkFormat): Boolean =
         format == AudioLinkFormat.M4A || format == AudioLinkFormat.MP3 || format == AudioLinkFormat.FLAC
 
+    internal fun taskTempDir(context: Context, taskId: String): File {
+        val safeId = taskId.replace(Regex("[^A-Za-z0-9_.-]"), "_").ifBlank { "default" }
+        return File(context.applicationContext.cacheDir, "ytdlp_tmp/$safeId")
+    }
+
+    internal fun deleteTaskTempDir(context: Context, taskId: String) {
+        runCatching {
+            val dir = taskTempDir(context, taskId)
+            if (dir.exists()) dir.deleteRecursively()
+        }
+    }
+
+    internal fun parseSizeToBytes(value: Double, unit: String): Long {
+        val mult =
+            when (unit.lowercase(Locale.US)) {
+                "gib" -> 1024.0 * 1024.0 * 1024.0
+                "mib" -> 1024.0 * 1024.0
+                "kib" -> 1024.0
+                "gb" -> 1000.0 * 1000.0 * 1000.0
+                "mb" -> 1000.0 * 1000.0
+                "kb" -> 1000.0
+                else -> 1.0
+            }
+        return (value * mult).toLong().coerceAtLeast(0L)
+    }
+
+    internal fun parseDownloadMetrics(
+        rawLine: String,
+        callbackProgress: Float,
+        tempDirDiskBytes: Long = 0L,
+        knownTotalBytes: Long = 0L,
+    ): ParsedDownloadMetrics {
+        val clampedPct = if (callbackProgress.isNaN()) 0f else callbackProgress.coerceIn(0f, 100f)
+
+        val fracMatch = FRACTION_BYTES_REGEX.find(rawLine)
+        if (fracMatch != null) {
+            val dlVal = fracMatch.groupValues[1].toDoubleOrNull() ?: 0.0
+            val dlUnit = fracMatch.groupValues[2]
+            val totVal = fracMatch.groupValues[3].toDoubleOrNull() ?: 0.0
+            val totUnit = fracMatch.groupValues[4]
+            val dlBytes = parseSizeToBytes(dlVal, dlUnit)
+            val totBytes = parseSizeToBytes(totVal, totUnit)
+            val pct =
+                if (totBytes > 0L) ((dlBytes.toDouble() / totBytes.toDouble()) * 100.0).toFloat().coerceIn(0f, 100f)
+                else clampedPct
+            return ParsedDownloadMetrics(
+                progress = maxOf(clampedPct, pct),
+                downloadedBytes = maxOf(dlBytes, tempDirDiskBytes),
+                totalBytes = maxOf(totBytes, knownTotalBytes),
+            )
+        }
+
+        val pctTotalMatch = PROGRESS_PCT_TOTAL_REGEX.find(rawLine)
+        if (pctTotalMatch != null) {
+            val linePct = (pctTotalMatch.groupValues[1].toFloatOrNull() ?: clampedPct).coerceIn(0f, 100f)
+            val totVal = pctTotalMatch.groupValues[2].toDoubleOrNull() ?: 0.0
+            val totUnit = pctTotalMatch.groupValues[3]
+            val totBytes = parseSizeToBytes(totVal, totUnit)
+            val effectivePct = maxOf(clampedPct, linePct)
+            val fromPctBytes =
+                if (totBytes > 0L) ((totBytes.toDouble() * effectivePct.toDouble()) / 100.0).toLong()
+                else 0L
+            return ParsedDownloadMetrics(
+                progress = effectivePct,
+                downloadedBytes = maxOf(fromPctBytes, tempDirDiskBytes),
+                totalBytes = maxOf(totBytes, knownTotalBytes),
+            )
+        }
+
+        val fallbackTotal = knownTotalBytes.coerceAtLeast(0L)
+        val fromPct =
+            if (fallbackTotal > 0L && clampedPct > 0f) {
+                ((fallbackTotal.toDouble() * clampedPct.toDouble()) / 100.0).toLong()
+            } else {
+                0L
+            }
+        return ParsedDownloadMetrics(
+            progress = clampedPct,
+            downloadedBytes = maxOf(fromPct, tempDirDiskBytes),
+            totalBytes = fallbackTotal,
+        )
+    }
+
+    internal fun measureTempDirBytes(tempDir: File): Long =
+        runCatching {
+            tempDir.listFiles()
+                ?.filter { it.isFile }
+                ?.sumOf { it.length() }
+                ?: 0L
+        }.getOrDefault(0L)
+
     suspend fun ensureInitialized(context: Context): Result<Unit> =
         withContext(Dispatchers.IO) {
             if (initialized) return@withContext Result.success(Unit)
@@ -95,10 +200,12 @@ object YtDlpAudioDownloader {
 
     suspend fun downloadAudio(
         context: Context,
+        taskId: String,
         url: String,
         format: AudioLinkFormat,
         quality: AudioLinkQuality,
         processId: String,
+        initialTotalBytes: Long = 0L,
         onState: (AudioDownloadState) -> Unit,
     ): AudioDownloadState =
         withContext(Dispatchers.IO) {
@@ -118,12 +225,14 @@ object YtDlpAudioDownloader {
             }
 
             val appContext = context.applicationContext
-            val tempDir = File(appContext.cacheDir, "ytdlp_tmp/${UUID.randomUUID()}").apply { mkdirs() }
+            val tempDir = taskTempDir(appContext, taskId).apply { mkdirs() }
+            var completedSuccessfully = false
             try {
                 val outputTemplate = "${tempDir.absolutePath}/%(title).100s.%(ext)s"
                 val request =
                     YoutubeDLRequest(url).apply {
                         addOption("-x")
+                        addOption("--continue")
                         addOption("--audio-format", audioFormatArg(format))
                         addOption("--audio-quality", audioQualityArg(quality))
                         addOption("--no-playlist")
@@ -138,6 +247,9 @@ object YtDlpAudioDownloader {
                     }
 
                 var lastConverting = false
+                var knownTotal = initialTotalBytes.coerceAtLeast(0L)
+                var lastDiskSampleAt = 0L
+                var cachedDiskBytes = measureTempDirBytes(tempDir)
                 YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, line ->
                     val rawLine = line.orEmpty()
                     val isPostProcess =
@@ -151,11 +263,27 @@ object YtDlpAudioDownloader {
                             onState(AudioDownloadState.Converting)
                         }
                     } else {
-                        val clamped = if (progress.isNaN()) 0f else progress.coerceIn(0f, 100f)
+                        val now = System.currentTimeMillis()
+                        if (now - lastDiskSampleAt > 600L) {
+                            lastDiskSampleAt = now
+                            cachedDiskBytes = measureTempDirBytes(tempDir)
+                        }
+                        val metrics =
+                            parseDownloadMetrics(
+                                rawLine = rawLine,
+                                callbackProgress = progress,
+                                tempDirDiskBytes = cachedDiskBytes,
+                                knownTotalBytes = knownTotal,
+                            )
+                        if (metrics.totalBytes > knownTotal) {
+                            knownTotal = metrics.totalBytes
+                        }
                         onState(
                             AudioDownloadState.Downloading(
-                                progress = clamped,
+                                progress = metrics.progress,
                                 etaSeconds = etaInSeconds.coerceAtLeast(0L),
+                                downloadedBytes = metrics.downloadedBytes,
+                                totalBytes = knownTotal,
                                 detail = rawLine.take(100),
                             ),
                         )
@@ -175,9 +303,16 @@ object YtDlpAudioDownloader {
                     return@withContext err
                 }
 
+                val finalBytes = downloadedFile.length().coerceAtLeast(0L)
                 onState(AudioDownloadState.Saving)
                 val savedUri = saveAudioToMusicLibrary(appContext, downloadedFile)
-                val done = AudioDownloadState.Done(fileName = downloadedFile.name, savedUri = savedUri)
+                completedSuccessfully = true
+                val done =
+                    AudioDownloadState.Done(
+                        fileName = downloadedFile.name,
+                        savedUri = savedUri,
+                        fileSizeBytes = finalBytes,
+                    )
                 onState(done)
                 done
             } catch (e: Throwable) {
@@ -193,7 +328,10 @@ object YtDlpAudioDownloader {
                 onState(state)
                 state
             } finally {
-                runCatching { tempDir.deleteRecursively() }
+                // Keep partial .part chunks on Pause / Cancel / Error so Resume continues from the last byte!
+                if (completedSuccessfully) {
+                    runCatching { tempDir.deleteRecursively() }
+                }
             }
         }
 

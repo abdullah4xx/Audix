@@ -22,7 +22,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -577,6 +577,7 @@ fun SketchedVinylGlyph(
 fun InkEmptyIllustration(
     modifier: Modifier = Modifier,
     seed: Int = 42,
+    isDownloads: Boolean = false,
 ) {
     when (LocalAppVisualStyle.current) {
         AppVisualStyle.LIQUID_GLASS -> {
@@ -898,6 +899,7 @@ fun InkStateMessage(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     isLoading: Boolean = false,
+    isDownloads: Boolean = false,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(AuxioSpace.lg),
@@ -915,6 +917,7 @@ fun InkStateMessage(
             InkEmptyIllustration(
                 seed = title.hashCode(),
                 modifier = Modifier.creativeItemEntrance(0),
+                isDownloads = isDownloads || title.contains("download", true) || title.contains("تحميل", true),
             )
         }
         if (title.isNotBlank()) {
@@ -1514,6 +1517,7 @@ fun MiniPlaybackBar(
     onExpand: () -> Unit,
     onTogglePlay: () -> Unit,
     onNext: () -> Unit,
+    onPrevious: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val style = LocalAppVisualStyle.current
@@ -1532,17 +1536,116 @@ fun MiniPlaybackBar(
         else null
     val view = LocalView.current
     val miniSwipeX = remember { Animatable(0f) }
+    val miniPullY = remember { Animatable(0f) }
     val miniScope = rememberCoroutineScope()
     val miniInteraction = remember { MutableInteractionSource() }
     val miniPress = rememberLiquidPressProgress(miniInteraction)
     var miniFocal by remember { mutableStateOf(Offset(0.5f, 0.5f)) }
     val currentOnNext by rememberUpdatedState(onNext)
+    val currentOnPrevious by rememberUpdatedState(onPrevious)
+    val currentOnExpand by rememberUpdatedState(onExpand)
     val playIconBounce =
         androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (playbackState.isPlaying) 1.06f else 1f,
             animationSpec = LiquidGlassMotion.dropletSpring(),
             label = "mini_play_icon_scale",
         )
+
+    fun Modifier.miniSwipeAndExpandGestures(styleKind: AppVisualStyle): Modifier =
+        this
+            .offset { IntOffset(miniSwipeX.value.roundToInt(), miniPullY.value.roundToInt()) }
+            .pointerInput(styleKind) {
+                var axisLocked = 0 // 0 = undecided, 1 = horizontal, 2 = vertical
+                var crossedSnap = false
+                val horizLimit = 96.dp.toPx()
+                val horizSkipThreshold = 52.dp.toPx()
+                val expandThreshold = 42.dp.toPx()
+                detectDragGestures(
+                    onDragStart = {
+                        axisLocked = 0
+                        crossedSnap = false
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        if (axisLocked == 0) {
+                            val ax = abs(dragAmount.x)
+                            val ay = abs(dragAmount.y)
+                            if (ax > 2.5f || ay > 2.5f) {
+                                axisLocked = if (ax >= ay) 1 else 2
+                            }
+                        }
+                        miniScope.launch {
+                            when (axisLocked) {
+                                1 -> {
+                                    val nextVal = (miniSwipeX.value + dragAmount.x * 0.78f).coerceIn(-horizLimit, horizLimit)
+                                    if (!crossedSnap && abs(nextVal) >= horizSkipThreshold) {
+                                        crossedSnap = true
+                                        when (styleKind) {
+                                            AppVisualStyle.LIQUID_GLASS -> LiquidGlassHaptics.tick(view)
+                                            AppVisualStyle.MATERIAL3 -> M3Haptics.tick(view)
+                                            AppVisualStyle.INKLET -> view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        }
+                                    }
+                                    miniSwipeX.snapTo(nextVal)
+                                }
+                                2 -> {
+                                    val nextY = (miniPullY.value + dragAmount.y * 0.55f).coerceIn(-72.dp.toPx(), 10.dp.toPx())
+                                    if (!crossedSnap && nextY <= -expandThreshold) {
+                                        crossedSnap = true
+                                        when (styleKind) {
+                                            AppVisualStyle.LIQUID_GLASS -> LiquidGlassHaptics.tick(view)
+                                            AppVisualStyle.MATERIAL3 -> M3Haptics.tick(view)
+                                            AppVisualStyle.INKLET -> view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        }
+                                    }
+                                    miniPullY.snapTo(nextY)
+                                }
+                            }
+                        }
+                    },
+                    onDragEnd = {
+                        miniScope.launch {
+                            when {
+                                miniPullY.value <= -expandThreshold -> {
+                                    if (styleKind == AppVisualStyle.LIQUID_GLASS) LiquidGlassHaptics.snapThreshold(view)
+                                    else view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                    currentOnExpand()
+                                }
+                                miniSwipeX.value <= -horizSkipThreshold -> {
+                                    if (styleKind == AppVisualStyle.LIQUID_GLASS) LiquidGlassHaptics.snapThreshold(view)
+                                    else view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                    currentOnNext()
+                                }
+                                miniSwipeX.value >= horizSkipThreshold -> {
+                                    if (styleKind == AppVisualStyle.LIQUID_GLASS) LiquidGlassHaptics.snapThreshold(view)
+                                    else view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                    currentOnPrevious()
+                                }
+                            }
+                            val rebound =
+                                when (styleKind) {
+                                    AppVisualStyle.LIQUID_GLASS -> LiquidGlassMotion.snapReboundSpring()
+                                    AppVisualStyle.MATERIAL3 -> M3ExpressiveMotion.spatialBouncy()
+                                    AppVisualStyle.INKLET -> spring(dampingRatio = 0.62f, stiffness = 360f)
+                                }
+                            launch { miniSwipeX.animateTo(0f, rebound) }
+                            launch { miniPullY.animateTo(0f, rebound) }
+                        }
+                    },
+                    onDragCancel = {
+                        miniScope.launch {
+                            val rebound =
+                                when (styleKind) {
+                                    AppVisualStyle.LIQUID_GLASS -> LiquidGlassMotion.snapReboundSpring()
+                                    AppVisualStyle.MATERIAL3 -> M3ExpressiveMotion.spatialDefault()
+                                    AppVisualStyle.INKLET -> spring(dampingRatio = 0.70f, stiffness = 340f)
+                                }
+                            launch { miniSwipeX.animateTo(0f, rebound) }
+                            launch { miniPullY.animateTo(0f, rebound) }
+                        }
+                    },
+                )
+            }
 
     Column(
         modifier =
@@ -1552,51 +1655,14 @@ fun MiniPlaybackBar(
                     modifier
                         .fillMaxWidth()
                         .padding(horizontal = AuxioSpace.md, vertical = AuxioSpace.xs)
-                        .offset { IntOffset(miniSwipeX.value.roundToInt(), 0) }
                         .liquidTouchPointTracker { miniFocal = it }
-                        .pointerInput(Unit) {
-                            var crossedSnap = false
-                            detectHorizontalDragGestures(
-                                onDragStart = { crossedSnap = false },
-                                onHorizontalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    miniScope.launch {
-                                        val limit = 96.dp.toPx()
-                                        val nextVal = (miniSwipeX.value + dragAmount * 0.78f).coerceIn(-limit, limit)
-                                        if (!crossedSnap && nextVal < -110f) {
-                                            crossedSnap = true
-                                            LiquidGlassHaptics.tick(view)
-                                        }
-                                        miniSwipeX.snapTo(nextVal)
-                                    }
-                                },
-                                onDragEnd = {
-                                    miniScope.launch {
-                                        if (miniSwipeX.value < -110f) {
-                                            LiquidGlassHaptics.snapThreshold(view)
-                                            currentOnNext()
-                                        }
-                                        miniSwipeX.animateTo(
-                                            0f,
-                                            LiquidGlassMotion.snapReboundSpring(),
-                                        )
-                                    }
-                                },
-                                onDragCancel = {
-                                    miniScope.launch {
-                                        miniSwipeX.animateTo(
-                                            0f,
-                                            LiquidGlassMotion.snapReboundSpring(),
-                                        )
-                                    }
-                                },
-                            )
-                        }
+                        .miniSwipeAndExpandGestures(AppVisualStyle.LIQUID_GLASS)
                         .graphicsLayer {
                             val dragFrac = (abs(miniSwipeX.value) / 220f).coerceIn(0f, 0.16f)
+                            val pullFrac = ((-miniPullY.value) / 140f).coerceIn(0f, 0.08f)
                             val p = miniPress.value
-                            scaleX = 1f + dragFrac * 0.45f + p * 0.035f
-                            scaleY = 1f - dragFrac * 0.25f - p * 0.055f
+                            scaleX = 1f + dragFrac * 0.45f + pullFrac * 0.4f + p * 0.035f
+                            scaleY = 1f - dragFrac * 0.25f + pullFrac * 0.4f - p * 0.055f
                             if (p > 0.01f) {
                                 rotationY = ((miniFocal.x - 0.5f) * 2f) * 2.5f * p
                                 rotationX = -((miniFocal.y - 0.5f) * 2f) * 2.5f * p
@@ -1629,38 +1695,7 @@ fun MiniPlaybackBar(
                     modifier
                         .fillMaxWidth()
                         .padding(horizontal = AuxioSpace.md, vertical = AuxioSpace.xs)
-                        .offset { IntOffset(miniSwipeX.value.roundToInt(), 0) }
-                        .pointerInput(Unit) {
-                            var crossedSnap = false
-                            detectHorizontalDragGestures(
-                                onDragStart = { crossedSnap = false },
-                                onHorizontalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    miniScope.launch {
-                                        val limit = 96.dp.toPx()
-                                        val nextVal = (miniSwipeX.value + dragAmount * 0.78f).coerceIn(-limit, limit)
-                                        if (!crossedSnap && nextVal < -110f) {
-                                            crossedSnap = true
-                                            M3Haptics.tick(view)
-                                        }
-                                        miniSwipeX.snapTo(nextVal)
-                                    }
-                                },
-                                onDragEnd = {
-                                    miniScope.launch {
-                                        if (miniSwipeX.value < -110f) {
-                                            currentOnNext()
-                                        }
-                                        miniSwipeX.animateTo(0f, M3ExpressiveMotion.spatialBouncy())
-                                    }
-                                },
-                                onDragCancel = {
-                                    miniScope.launch {
-                                        miniSwipeX.animateTo(0f, M3ExpressiveMotion.spatialDefault())
-                                    }
-                                },
-                            )
-                        }
+                        .miniSwipeAndExpandGestures(AppVisualStyle.MATERIAL3)
                         .m3ExpressivePressScale(miniInteraction, pressedScale = 0.97f)
                         .shadow(elevation = 6.dp, shape = m3Shape, ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
                         .clip(m3Shape)
@@ -1679,39 +1714,7 @@ fun MiniPlaybackBar(
                     modifier
                         .fillMaxWidth()
                         .padding(horizontal = AuxioSpace.md, vertical = AuxioSpace.xs)
-                        .offset { IntOffset(miniSwipeX.value.roundToInt(), 0) }
-                        .pointerInput(Unit) {
-                            var crossedSnap = false
-                            detectHorizontalDragGestures(
-                                onDragStart = { crossedSnap = false },
-                                onHorizontalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    miniScope.launch {
-                                        val limit = 96.dp.toPx()
-                                        val nextVal = (miniSwipeX.value + dragAmount * 0.78f).coerceIn(-limit, limit)
-                                        if (!crossedSnap && nextVal < -110f) {
-                                            crossedSnap = true
-                                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                        }
-                                        miniSwipeX.snapTo(nextVal)
-                                    }
-                                },
-                                onDragEnd = {
-                                    miniScope.launch {
-                                        if (miniSwipeX.value < -110f) {
-                                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                                            currentOnNext()
-                                        }
-                                        miniSwipeX.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 360f))
-                                    }
-                                },
-                                onDragCancel = {
-                                    miniScope.launch {
-                                        miniSwipeX.animateTo(0f, spring(dampingRatio = 0.70f, stiffness = 340f))
-                                    }
-                                },
-                            )
-                        }
+                        .miniSwipeAndExpandGestures(AppVisualStyle.INKLET)
                         .inkletSurface(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             ink = MaterialTheme.colorScheme.outline,
