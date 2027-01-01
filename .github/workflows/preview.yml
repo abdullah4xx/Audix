@@ -135,7 +135,7 @@ jobs:
             cp "$GITHUB_WORKSPACE/music/1-amber-light.mp3" /tmp/sample.mp3 2>/dev/null || true
             mkdir -p "$GITHUB_WORKSPACE/serve"
             cp "$GITHUB_WORKSPACE/music/1-amber-light.mp3" "$GITHUB_WORKSPACE/serve/sample.mp3"
-            bash "$GITHUB_WORKSPACE/scripts/download-check.sh" "$GITHUB_WORKSPACE" || echo "download check failed" >> "$GITHUB_STEP_SUMMARY"
+            timeout 300 bash "$GITHUB_WORKSPACE/scripts/download-check.sh" "$GITHUB_WORKSPACE" || echo "download check failed" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()

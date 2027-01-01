@@ -61,8 +61,8 @@ echo "== tapping download at $x,$y"
 timeout 20 adb shell input tap "$x" "$y"
 
 found=""
-for i in $(seq 1 36); do
-  timeout 15 adb shell ls "$OUTDIR" >/dev/null 2>&1 && { found=$(timeout 15 adb shell ls "$OUTDIR" 2>/dev/null | tr -d '\r' | head -3); }
+for i in $(seq 1 24); do
+  timeout 8 adb shell ls "$OUTDIR" >/dev/null 2>&1 && { found=$(timeout 8 adb shell ls "$OUTDIR" 2>/dev/null | tr -d '\r' | head -3); }
   [ -n "$found" ] && break
   sleep 5
 done
