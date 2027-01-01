@@ -172,17 +172,6 @@ internal fun DownloadsSettingsPage(
                     InkStateMessage(
                         title = stringResource(R.string.dl_empty_title),
                         description = stringResource(R.string.dl_empty_desc),
-                        actionLabel = stringResource(R.string.dl_add_demo),
-                        onAction = {
-                            AudioDownloadManager.enqueue(
-                                context = context,
-                                url = "https://youtu.be/dQw4w9WgXcQ",
-                                title = "Surah Al-Mulk - Recitation (Demo)",
-                                format = AudioLinkFormat.M4A,
-                                quality = AudioLinkQuality.Q320,
-                                estimatedBytes = 12_500_000L,
-                            )
-                        },
                         isDownloads = true,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 44.dp),
                     )

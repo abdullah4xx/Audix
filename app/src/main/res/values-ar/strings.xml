@@ -657,7 +657,6 @@
     <string name="dl_net_data_only">بيانات الهاتف فقط</string>
     <string name="dl_settings_concurrent_title">التحميلات المتزامنة</string>
     <string name="dl_settings_concurrent_desc">أقصى عدد للمقاطع التي تتحمل في وقت واحد</string>
-    <string name="dl_add_demo">إضافة تحميل تجريبي</string>
     <string name="dl_policy_summary_fmt">%1$s · حتى %2$d معًا</string>
     <string name="fmt_dl_active">%1$d جارٍ</string>
     <string name="fmt_dl_count">%1$d إجمالي</string>

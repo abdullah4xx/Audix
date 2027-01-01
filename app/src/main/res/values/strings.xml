@@ -657,7 +657,6 @@
     <string name="dl_net_data_only">Mobile Data only</string>
     <string name="dl_settings_concurrent_title">Simultaneous downloads</string>
     <string name="dl_settings_concurrent_desc">Maximum number of tracks downloaded at the same time</string>
-    <string name="dl_add_demo">Add demo download</string>
     <string name="dl_policy_summary_fmt">%1$s · Up to %2$d at once</string>
     <string name="fmt_dl_active">%1$d active</string>
     <string name="fmt_dl_count">%1$d total</string>
