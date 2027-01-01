@@ -169,52 +169,7 @@ internal fun OnboardingAcousticEmblem(
 /**
  * Minimal animated acoustic equalizer strip used inside the Capabilities step.
  */
-@Composable
-internal fun OnboardingWaveformStrip(
-    activeIndex: Int,
-    isDark: Boolean,
-    reduceMotion: Boolean,
-    accent: Color,
-    modifier: Modifier = Modifier,
-) {
-    val inf = if (!reduceMotion) rememberInfiniteTransition(label = "onb_wave") else null
-    val phase =
-        inf?.animateFloat(
-            initialValue = 0f,
-            targetValue = (2f * PI).toFloat(),
-            animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
-            label = "onb_wave_phase",
-        )?.value ?: 0.8f
-
-    val idleBar = if (isDark) Color(0xFFFFFFFF).copy(alpha = 0.16f) else Color(0xFF14161A).copy(alpha = 0.14f)
-
-    Canvas(
-        modifier = modifier.fillMaxWidth().height(42.dp),
-    ) {
-        val barCount = 34
-        val gap = 4.dp.toPx()
-        val totalGap = gap * (barCount - 1)
-        val barW = ((size.width - totalGap) / barCount).coerceAtLeast(2.dp.toPx())
-        val cy = size.height / 2f
-        val focusCenter = ((activeIndex + 0.5f) / 4f) * barCount
-
-        for (i in 0 until barCount) {
-            val dist = kotlin.math.abs(i - focusCenter)
-            val envelope = (1f - (dist / 10f)).coerceIn(0.18f, 1f)
-            val wave = 0.5f + 0.5f * sin(phase + i * 0.48f + activeIndex * 1.1f)
-            val h = (size.height * (0.16f + 0.72f * wave * envelope)).coerceAtLeast(4.dp.toPx())
-            val x = i * (barW + gap)
-            drawRoundRect(
-                color = if (dist < 4.5f) accent.copy(alpha = 0.92f) else idleBar,
-                topLeft = Offset(x, cy - h / 2f),
-                size = Size(barW, h),
-                cornerRadius = CornerRadius(barW / 2f, barW / 2f),
-            )
-        }
-    }
-}
-
-/**
+@/**
  * Live architectural Now-Playing miniature reflecting selected theme style & polarity in real time.
  */
 @Composable
