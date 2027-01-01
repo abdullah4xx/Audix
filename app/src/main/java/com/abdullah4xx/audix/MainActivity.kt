@@ -367,7 +367,6 @@ private fun AuxioInkApp(
         val liquidState = LocalLiquidState.current
         val overlayLiquidState = LocalOverlayLiquidState.current
         val isLiquidStyle = settings.visualStyle == AppVisualStyle.LIQUID_GLASS
-        val isBlurStyle = false
         val causticPhase = rememberLiquidSurfacePhase(active = isLiquidStyle, periodMillis = 7200)
         val hasManagedWallpaper =
             settings.customWallpaperEnabled &&
@@ -480,7 +479,6 @@ private fun AuxioInkApp(
                                 val accelerateExit = CubicBezierEasing(0.4f, 0f, 1f, 1f)
                                 val glideSpec =
                                     when {
-                                        isBlurStyle -> BlurMotion.screenSpring()
                                         isLiquidStyle -> LiquidGlassMotion.screenSpring()
                                         isM3Style -> M3ExpressiveMotion.spatialDefault()
                                         else -> spring(dampingRatio = 0.84f, stiffness = 300f)
@@ -591,7 +589,7 @@ private fun AuxioInkApp(
                     }
                     // In BLUR_THEME and LIQUID_GLASS, let scrolling rows glide directly beneath the floating
                     // mini player & corner dock so Haze/Liquid genuinely blur & refract live items underneath.
-                    if (!isExpandedTablet && !isBlurStyle && !isLiquidStyle) {
+                    if (!isExpandedTablet && !isLiquidStyle) {
                         if (playbackState.currentSong != null) {
                             Spacer(modifier = Modifier.navigationBarsPadding().padding(bottom = 84.dp))
                         } else {

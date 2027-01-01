@@ -90,55 +90,18 @@ fun AuxioDialogsHost(
     sleepTimerRemainingSec: Long,
     viewModel: AuxioViewModel,
 ) {
-    val visualStyle = LocalAppVisualStyle.current
-    val isBlurStyle = false
-    val isBlurOverlayActive =
-        isBlurStyle &&
-            activeSheet != null &&
-            activeSheet != ActiveSheet.NowPlaying &&
-            activeSheet != ActiveSheet.Queue
-    var lastBlurSheet by remember { mutableStateOf<ActiveSheet?>(null) }
-    if (isBlurOverlayActive) {
-        lastBlurSheet = activeSheet
-    } else if (!isBlurStyle) {
-        lastBlurSheet = null
-    }
-
-    if (!isBlurStyle) {
-        val nonBlurSheet = activeSheet ?: return
-        AuxioDialogsHostContent(
-            activeSheet = nonBlurSheet,
-            selectedTab = selectedTab,
-            sortOptions = sortOptions,
-            settings = settings,
-            playlists = playlists,
-            favoriteIds = favoriteIds,
-            playbackSpeed = playbackSpeed,
-            sleepTimerRemainingSec = sleepTimerRemainingSec,
-            viewModel = viewModel,
-        )
-        return
-    }
-
-    AnimatedVisibility(
-        visible = isBlurOverlayActive,
-        enter = fadeIn(tween(240, easing = FastOutSlowInEasing)),
-        exit = fadeOut(tween(200, easing = FastOutSlowInEasing)),
-    ) {
-        val rendered =
-            (if (isBlurOverlayActive) activeSheet else lastBlurSheet) ?: return@AnimatedVisibility
-        AuxioDialogsHostContent(
-            activeSheet = rendered,
-            selectedTab = selectedTab,
-            sortOptions = sortOptions,
-            settings = settings,
-            playlists = playlists,
-            favoriteIds = favoriteIds,
-            playbackSpeed = playbackSpeed,
-            sleepTimerRemainingSec = sleepTimerRemainingSec,
-            viewModel = viewModel,
-        )
-    }
+    val nonBlurSheet = activeSheet ?: return
+    AuxioDialogsHostContent(
+        activeSheet = nonBlurSheet,
+        selectedTab = selectedTab,
+        sortOptions = sortOptions,
+        settings = settings,
+        playlists = playlists,
+        favoriteIds = favoriteIds,
+        playbackSpeed = playbackSpeed,
+        sleepTimerRemainingSec = sleepTimerRemainingSec,
+        viewModel = viewModel,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
