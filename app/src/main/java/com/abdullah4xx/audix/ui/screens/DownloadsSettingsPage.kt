@@ -287,6 +287,35 @@ private fun DownloadSettingsDialog(
     }
 }
 
+/**
+ * The downloader reports its failures as raw English text from yt-dlp. Show the
+ * reason in the app's language instead; the original message stays on the task.
+ */
+@Composable
+private fun downloadErrorText(raw: String): String {
+    val text = raw.lowercase()
+    return when {
+        text.isBlank() -> stringResource(R.string.dl_status_failed)
+        text.contains("unable to resolve host") ||
+            text.contains("no address associated") ||
+            text.contains("network is unreachable") ||
+            text.contains("timed out") ||
+            text.contains("connection") -> stringResource(R.string.dl_error_network)
+        text.contains("unsupported url") ||
+            text.contains("no video") ||
+            text.contains("invalid url") -> stringResource(R.string.dl_error_unsupported)
+        text.contains("sign in") ||
+            text.contains("not a bot") ||
+            text.contains("confirm you") -> stringResource(R.string.dl_error_blocked)
+        text.contains("no space") ||
+            text.contains("enospc") -> stringResource(R.string.dl_error_storage)
+        text.contains("private") ||
+            text.contains("unavailable") ||
+            text.contains("removed") -> stringResource(R.string.dl_error_unavailable)
+        else -> stringResource(R.string.dl_status_failed)
+    }
+}
+
 @Composable
 private fun DownloadTaskCard(
     task: AudioDownloadTask,
@@ -330,8 +359,7 @@ private fun DownloadTaskCard(
             DownloadTaskStatus.PAUSED -> stringResource(R.string.dl_status_paused)
             DownloadTaskStatus.DONE -> stringResource(R.string.dl_status_done)
             DownloadTaskStatus.CANCELLED -> stringResource(R.string.share_link_download_cancelled)
-            DownloadTaskStatus.FAILED ->
-                task.errorMessage.ifBlank { stringResource(R.string.dl_status_failed) }
+            DownloadTaskStatus.FAILED -> downloadErrorText(task.errorMessage)
         }
 
     val effectiveTotal = task.effectiveTotalBytes

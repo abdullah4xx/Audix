@@ -673,4 +673,9 @@
     <string name="about_invite_share_text">Listen offline with Audix — clean music player with auto lyrics &amp; Bluetooth battery tools.\nDownload: https://github.com/abdullah4xx/Audix/releases/latest</string>
     <string name="dl_service_title">Downloading</string>
     <string name="dl_service_running">%1$d downloads running</string>
+    <string name="dl_error_network">Could not reach the network</string>
+    <string name="dl_error_unsupported">That link is not supported</string>
+    <string name="dl_error_blocked">The site refused the download, try another link</string>
+    <string name="dl_error_storage">Not enough space</string>
+    <string name="dl_error_unavailable">That content is not available</string>
 </resources>

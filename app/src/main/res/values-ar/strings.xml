@@ -673,4 +673,9 @@
     <string name="about_invite_share_text">جرّب تطبيق Audix للاستماع بدون إنترنت، مع كلمات متزامنة وأدوات سماعات البلوتوث.\nرابط التحميل: https://github.com/abdullah4xx/Audix/releases/latest</string>
     <string name="dl_service_title">جارٍ التنزيل</string>
     <string name="dl_service_running">%1$d تنزيلات قيد التشغيل</string>
+    <string name="dl_error_network">تعذّر الاتصال بالشبكة</string>
+    <string name="dl_error_unsupported">هذا الرابط غير مدعوم</string>
+    <string name="dl_error_blocked">الموقع رفض التنزيل، جرّب رابطًا آخر</string>
+    <string name="dl_error_storage">لا توجد مساحة كافية</string>
+    <string name="dl_error_unavailable">هذا المحتوى غير متاح</string>
 </resources>
