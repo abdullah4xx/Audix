@@ -65,12 +65,12 @@ timeout 20 adb shell input tap "$x" "$y"
 # the app runs under ARM translation on this emulator, so yt-dlp and the
 # bundled ffmpeg are slow here: give a download room to finish
 found=""
-for i in $(seq 1 48); do
+for i in $(seq 1 30); do
   timeout 8 adb shell ls "$OUTDIR" >/dev/null 2>&1 && { found=$(timeout 8 adb shell ls "$OUTDIR" 2>/dev/null | tr -d '\r' | head -3); }
   [ -n "$found" ] && break
   if [ $((i % 6)) -eq 0 ]; then
     echo "   still waiting (${i}0s)"
-    timeout 15 adb shell dumpsys notification --noredact 2>/dev/null | grep -A3 'com.abdullah4xx.audix' | grep -E 'android.text|android.title' | head -4
+    timeout 15 adb shell ls -R "/sdcard/Android/data/$PKG/files" 2>/dev/null | tr -d '\r' | head -8
   fi
   sleep 10
 done
@@ -90,6 +90,10 @@ else
   fail=1
 fi
 
-echo "== app log tail"
-timeout 20 adb logcat -d -s AudioDownloadManager:* AudixDownload:* AndroidRuntime:E 2>/dev/null | tail -20
+echo "== what the downloader left on disk"
+timeout 20 adb shell ls -R "/sdcard/Android/data/$PKG/files" 2>/dev/null | tr -d '\r' | head -30
+echo "== notifications"
+timeout 20 adb shell dumpsys notification --noredact 2>/dev/null | grep -i -B2 -A6 'abdullah4xx' | head -40
+echo "== app log"
+timeout 25 adb logcat -d -v brief 2>/dev/null | grep -iE 'audix|ytdlp|youtubedl|python|ffmpeg|AndroidRuntime' | tail -40
 exit "$fail"
