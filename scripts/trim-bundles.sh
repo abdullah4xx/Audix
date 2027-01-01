@@ -38,14 +38,8 @@ for artifact in library ffmpeg; do
       echo "   $abi: building audio-only ffmpeg"
       bash "$ROOT/scripts/build-audio-ffmpeg.sh" "$abi" "$WORK/ff-$abi"
       stage="$WORK/stage-$abi"; mkdir -p "$stage/usr/lib"
-      cp "$WORK/ff-$abi"/lib/*.so.* "$stage/usr/lib/"
-      # the loader asks for the soname; give it the versioned file under both names
-      for f in "$stage"/usr/lib/*.so.*; do
-        case "$f" in *.so.*.*) base="${f%.so.*}" ;; *) continue ;; esac
-        soname="$(basename "$base").so.$(basename "$f" | sed -E 's/.*\.so\.([0-9]+)\..*/\1/')"
-        ln -sf "$(basename "$f")" "$stage/usr/lib/$(basename "$soname")"
-        ln -sf "$(basename "$f")" "$stage/usr/lib/$(basename "$base").so"
-      done
+      # this build has no versioned sonames: the loader asks for plain lib*.so
+      cp "$WORK/ff-$abi"/lib/*.so "$stage/usr/lib/"
       rm -f "$WORK/ffzip-$abi.zip"
       ( cd "$stage" && zip -q -y -r "$WORK/ffzip-$abi.zip" usr )
       cp "$WORK/ff-$abi/bin/ffmpeg"  "$WORK/$artifact/jni/$abi/libffmpeg.so"
