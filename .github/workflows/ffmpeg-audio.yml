@@ -1,0 +1,47 @@
+name: Audio-only ffmpeg
+
+# Builds the audio-only ffmpeg for each ABI and reports what it weighs, so the
+# size can be seen before it is wired into the app's build.
+
+on:
+  push:
+    paths:
+      - 'scripts/build-audio-ffmpeg.sh'
+      - '.github/workflows/ffmpeg-audio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build ffmpeg for ${{ matrix.abi }}
+        run: bash scripts/build-audio-ffmpeg.sh ${{ matrix.abi }} "$PWD/out-${{ matrix.abi }}"
+
+      - name: What it weighs
+        run: |
+          set -euo pipefail
+          d="out-${{ matrix.abi }}"
+          {
+            echo "### ${{ matrix.abi }}"
+            echo
+            du -sh "$d"
+            ls -l "$d/bin" "$d/lib" | head -25
+            echo
+            echo "shared libs total: $(du -cb "$d"/lib/*.so* 2>/dev/null | tail -1 | cut -f1) bytes"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-audio-${{ matrix.abi }}
+          path: out-${{ matrix.abi }}
+          if-no-files-found: error
