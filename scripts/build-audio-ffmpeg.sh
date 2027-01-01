@@ -31,10 +31,11 @@ CC="$TOOLCHAIN/bin/${TRIPLE}${API}-clang"
 
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 DEPS="$WORK/deps"; mkdir -p "$DEPS" "$OUT/bin" "$OUT/lib"
-CFLAGS_COMMON="-O2 -fPIC -DANDROID -D__ANDROID_API__=$API"
+CFLAGS_COMMON="-O2 -fPIC -DANDROID"
 
 export CC CXX="$CC"++ AR="$TOOLCHAIN/bin/llvm-ar" RANLIB="$TOOLCHAIN/bin/llvm-ranlib" \
-       STRIP="$TOOLCHAIN/bin/llvm-strip" NM="$TOOLCHAIN/bin/llvm-nm"
+       STRIP="$TOOLCHAIN/bin/llvm-strip" NM="$TOOLCHAIN/bin/llvm-nm" \
+       PKG_CONFIG_PATH="$DEPS/lib/pkgconfig" PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig"
 
 # ---- lame (mp3 encoder) ----
 if [ ! -f "$DEPS/lib/libmp3lame.a" ]; then
@@ -82,7 +83,7 @@ cd "$WORK/ffmpeg-$FFMPEG_VERSION"
   --enable-libmp3lame --enable-libopus \
   --enable-zlib \
   --extra-cflags="$CFLAGS_COMMON -I$DEPS/include" \
-  --extra-ldflags="-L$DEPS/lib" \
+  --extra-ldflags="-L$DEPS/lib" --pkg-config-flags="--static" \
   --extra-libs="-lmp3lame -lopus -lm" \
   > "$WORK/configure.log" 2>&1 || { echo "configure failed"; tail -30 "$WORK/configure.log"; exit 1; }
 
