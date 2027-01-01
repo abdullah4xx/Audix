@@ -18,7 +18,9 @@ mkdir -p "$WORK/serve"
 if [ ! -f "$SRC" ]; then
   echo "no sample.mp3 to serve"; exit 1
 fi
-( cd "$WORK/serve" && python3 -m http.server "$PORT" >"$WORK/http.log" 2>&1 & )
+( cd "$WORK/serve" && exec python3 -m http.server "$PORT" >"$WORK/http.log" 2>&1 ) &
+SERVER_PID=$!
+trap 'kill "$SERVER_PID" 2>/dev/null' EXIT
 sleep 3
 echo "== serving $(stat -c %s "$SRC") bytes on :$PORT"
 curl -sI "http://127.0.0.1:$PORT/sample.mp3" | head -1
@@ -31,8 +33,8 @@ dump() {
   grep -o 'text="[^"]*"' "$WORK/$1" | sed 's/text="//;s/"$//' | grep -v '^$' | head -20
 }
 
-tap_text() { # word
-  python3 - "$WORK/ui.xml" "$1" <<'PY'
+tap_text() { # file word
+  python3 - "$WORK/$1" "$2" <<'PY'
 import re, sys
 xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
 want = sys.argv[2].lower()
@@ -51,7 +53,7 @@ sleep 8
 echo "== share sheet"
 dump ui-share.xml
 
-read -r x y < <(tap_text "download")
+read -r x y < <(tap_text ui-share.xml "download")
 if [ -z "${x:-}" ]; then
   echo "FAIL could not find the download button in the share sheet"
   timeout 30 adb exec-out screencap -p > "$WORK/download-fail.png"
