@@ -671,4 +671,6 @@
     <string name="msg_share_audio_error">Couldn\'t share this audio file</string>
     <string name="about_invite_button">Invite a friend</string>
     <string name="about_invite_share_text">Listen offline with Audix — clean music player with auto lyrics &amp; Bluetooth battery tools.\nDownload: https://github.com/abdullah4xx/Audix/releases/latest</string>
+    <string name="dl_service_title">Downloading</string>
+    <string name="dl_service_running">%1$d downloads running</string>
 </resources>

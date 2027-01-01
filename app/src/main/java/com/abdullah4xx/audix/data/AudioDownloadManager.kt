@@ -107,7 +107,7 @@ object AudioDownloadManager {
     private const val KEY_NETWORK_MODE = "dl_network_mode"
     private const val KEY_MAX_CONCURRENT = "dl_max_concurrent"
     private const val MAX_HISTORY = 60
-    private const val CHANNEL_ID = "audix_downloads_channel"
+    const val CHANNEL_ID = "audix_downloads_channel"
     const val MIN_CONCURRENT = 1
     const val MAX_CONCURRENT = 4
 
@@ -461,6 +461,11 @@ object AudioDownloadManager {
                 activeTaskIds.add(task.id)
                 toLaunch.add(task)
             }
+        }
+
+        if (toLaunch.isNotEmpty()) {
+            runCatching { DownloadService.start(app) }
+                .onFailure { android.util.Log.w("AudioDownloadManager", "download service did not start", it) }
         }
 
         toLaunch.forEach { task ->
