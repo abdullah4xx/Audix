@@ -62,11 +62,17 @@ fi
 echo "== tapping download at $x,$y"
 timeout 20 adb shell input tap "$x" "$y"
 
+# the app runs under ARM translation on this emulator, so yt-dlp and the
+# bundled ffmpeg are slow here: give a download room to finish
 found=""
-for i in $(seq 1 24); do
+for i in $(seq 1 48); do
   timeout 8 adb shell ls "$OUTDIR" >/dev/null 2>&1 && { found=$(timeout 8 adb shell ls "$OUTDIR" 2>/dev/null | tr -d '\r' | head -3); }
   [ -n "$found" ] && break
-  sleep 5
+  if [ $((i % 6)) -eq 0 ]; then
+    echo "   still waiting (${i}0s)"
+    timeout 15 adb shell dumpsys notification --noredact 2>/dev/null | grep -A3 'com.abdullah4xx.audix' | grep -E 'android.text|android.title' | head -4
+  fi
+  sleep 10
 done
 adb exec-out screencap -p > "$WORK/download-done.png"
 
