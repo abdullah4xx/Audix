@@ -142,8 +142,18 @@ dependencies {
   implementation(libs.haze.blur)
   implementation(libs.haze.blur.materials)
   // implementation(libs.phosphoricon.compose)
-  implementation(libs.youtubedl.library)
-  implementation(libs.youtubedl.ffmpeg)
+  // scripts/trim-bundles.sh rebuilds these two AARs without the parts an audio
+  // downloader never loads; CI runs it before the build. Without libs/ the plain
+  // Maven artifacts are used, so a fresh checkout still builds.
+  val trimmedLibs = rootProject.file("libs")
+  val trimmedLibrary = trimmedLibs.listFiles { f -> f.name.startsWith("library-") && f.name.endsWith(".aar") }
+  val trimmedFfmpeg = trimmedLibs.listFiles { f -> f.name.startsWith("ffmpeg-") && f.name.endsWith(".aar") }
+  if (trimmedLibrary != null && trimmedLibrary.isNotEmpty() && trimmedFfmpeg != null && trimmedFfmpeg.isNotEmpty()) {
+    implementation(files(trimmedLibrary.first(), trimmedFfmpeg.first()))
+  } else {
+    implementation(libs.youtubedl.library)
+    implementation(libs.youtubedl.ffmpeg)
+  }
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
   // implementation(libs.firebase.firestore)

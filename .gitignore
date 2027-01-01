@@ -34,3 +34,4 @@ captures/
 # Firebase CLI debug logs
 *-debug.log
 
+libs/

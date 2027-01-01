@@ -53,6 +53,9 @@ jobs:
             -storetype PKCS12 -alias upload -keyalg RSA -keysize 2048 -validity 3650 \
             -dname "CN=Audix preview, O=abdullah4xx, C=EG" -storepass android -keypass android
 
+      - name: Trim the runtime bundles
+        run: ./scripts/trim-bundles.sh
+
       - name: Build the release APKs
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/preview.keystore
