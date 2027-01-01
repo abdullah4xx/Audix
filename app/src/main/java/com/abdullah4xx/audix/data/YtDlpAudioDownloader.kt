@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -51,6 +52,7 @@ internal data class ParsedDownloadMetrics(
 )
 
 object YtDlpAudioDownloader {
+    private const val TAG = "YtDlpAudioDownloader"
     private val initMutex = Mutex()
     @Volatile private var initialized = false
 
@@ -338,7 +340,7 @@ object YtDlpAudioDownloader {
     fun cancel(processId: String) {
         runCatching {
             YoutubeDL.getInstance().destroyProcessById(processId)
-        }
+        }.onFailure { Log.w(TAG, "could not stop the download process", it) }
     }
 
     suspend fun updateBinary(context: Context): YtDlpUpdateResult =
@@ -379,6 +381,8 @@ object YtDlpAudioDownloader {
                             input.copyTo(out)
                         }
                     } ?: error("Cannot open output stream")
+                }.onFailure {
+                    Log.w(TAG, "could not write the track into the Music library", it)
                 }.isSuccess
             if (copied) {
                 val doneValues = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
