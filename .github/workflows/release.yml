@@ -189,6 +189,12 @@ jobs:
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
 
+      # The bundled runtimes are rebuilt before the build so the release carries the
+      # audio-only ffmpeg and the trimmed python bundle, not the full Maven artifacts.
+      - name: Trim the runtime bundles
+        if: steps.ver.outputs.skip != 'true'
+        run: bash scripts/trim-bundles.sh
+
       - name: Build signed release APKs
         if: steps.ver.outputs.skip != 'true'
         env:
