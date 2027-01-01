@@ -233,6 +233,46 @@ abstract class AuxioDatabase : RoomDatabase() {
     companion object {
         @Volatile private var instance: AuxioDatabase? = null
 
+        // Version 1 shipped with the app's first installs; 2 is not described
+        // anywhere in this repository's history, so this migration brings any
+        // older file up to the current shape instead of guessing what 2 added:
+        // it creates what is missing and leaves the rows it finds alone. A file
+        // already at 2 passes through untouched.
+        private val MIGRATION_1_2 =
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `playlists` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `createdAtMs` INTEGER NOT NULL)",
+                    )
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `playlist_songs` (`playlistId` INTEGER NOT NULL, `songId` INTEGER NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`playlistId`, `position`), FOREIGN KEY(`playlistId`) REFERENCES `playlists`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_playlist_songs_playlistId` ON `playlist_songs` (`playlistId`)",
+                    )
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `favorites` (`songId` INTEGER NOT NULL, `addedAtMs` INTEGER NOT NULL, PRIMARY KEY(`songId`))",
+                    )
+                    addColumnIfMissing(db, "playlists", "createdAtMs", "INTEGER NOT NULL DEFAULT 0")
+                    addColumnIfMissing(db, "favorites", "addedAtMs", "INTEGER NOT NULL DEFAULT 0")
+                }
+            }
+
+        private fun addColumnIfMissing(
+            db: SupportSQLiteDatabase,
+            table: String,
+            column: String,
+            type: String,
+        ) {
+            db.query("PRAGMA table_info(`$table`)").use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                while (cursor.moveToNext()) {
+                    if (nameIndex >= 0 && cursor.getString(nameIndex) == column) return
+                }
+            }
+            db.execSQL("ALTER TABLE `$table` ADD COLUMN `$column` $type")
+        }
+
         private val MIGRATION_2_3 =
             object : Migration(2, 3) {
                 override fun migrate(db: SupportSQLiteDatabase) {
@@ -267,8 +307,7 @@ abstract class AuxioDatabase : RoomDatabase() {
                     AuxioDatabase::class.java,
                     "auxio_ink_playlists.db",
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
-                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }
