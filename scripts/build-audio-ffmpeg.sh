@@ -58,9 +58,12 @@ if [ ! -f "$DEPS/lib/libopus.a" ]; then
 fi
 
 # ---- ffmpeg ----
-curl -sSL --retry 5 --retry-all-errors --retry-delay 3 -o "$WORK/ffmpeg.tar.xz" "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz"
-tar -xJf "$WORK/ffmpeg.tar.xz" -C "$WORK"
-cd "$WORK/ffmpeg-$FFMPEG_VERSION"
+# ffmpeg.org resets the connection from GitHub runners often enough to matter;
+# the release tarball on GitHub is the same source.
+curl -sSL --retry 5 --retry-all-errors --retry-delay 3 -o "$WORK/ffmpeg.tar.gz" \
+  "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n$FFMPEG_VERSION.tar.gz"
+tar -xzf "$WORK/ffmpeg.tar.gz" -C "$WORK"
+cd "$WORK/FFmpeg-n$FFMPEG_VERSION"
 
 ./configure \
   --prefix="$OUT" \
