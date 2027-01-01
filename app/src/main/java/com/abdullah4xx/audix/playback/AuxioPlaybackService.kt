@@ -515,7 +515,7 @@ class AuxioPlaybackService : MediaSessionService() {
             serviceScope.launch {
                 while (isActive) {
                     pushWidgetProgressTick()
-                    delay(45L)
+                    delay(500L)
                 }
             }
     }
@@ -565,7 +565,7 @@ class AuxioPlaybackService : MediaSessionService() {
         watcherJob =
             serviceScope.launch {
                 while (isActive) {
-                    delay(120L)
+                    delay(250L)
                     val player = mainPlayer ?: continue
                     val fadeSec = crossfadeSec
                     if (fadeSec <= 0) break
@@ -633,8 +633,10 @@ class AuxioPlaybackService : MediaSessionService() {
         cancelActiveCrossfade()
         isCrossfading = true
 
+        // one player for every crossfade: building one mid-song allocates a new
+        // audio session and decoder pipeline, which is the audible stutter
         val tail =
-            ExoPlayer.Builder(this)
+            tailPlayer ?: ExoPlayer.Builder(this)
                 .setAudioAttributes(
                     AudioAttributes.Builder()
                         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -644,7 +646,7 @@ class AuxioPlaybackService : MediaSessionService() {
                 )
                 .setHandleAudioBecomingNoisy(false)
                 .build()
-        tailPlayer = tail
+                .also { tailPlayer = it }
 
         val tailBoostEngine =
             if ((currentBoostPercent > 100 || eqEnabled) && tail.audioSessionId > 0) {
@@ -692,13 +694,7 @@ class AuxioPlaybackService : MediaSessionService() {
                 } finally {
                     player.volume = effectiveGain
                     runCatching { tailBoostEngine?.release() }
-                    runCatching {
-                        tail.stop()
-                        tail.release()
-                    }
-                    if (tailPlayer === tail) {
-                        tailPlayer = null
-                    }
+                    runCatching { tail.stop() }
                     isCrossfading = false
                 }
             }
@@ -707,13 +703,7 @@ class AuxioPlaybackService : MediaSessionService() {
     private fun cancelActiveCrossfade() {
         crossfadeJob?.cancel()
         crossfadeJob = null
-        tailPlayer?.let { tail ->
-            runCatching {
-                tail.stop()
-                tail.release()
-            }
-            tailPlayer = null
-        }
+        tailPlayer?.let { tail -> runCatching { tail.stop() } }
         isCrossfading = false
         mainPlayer?.volume = effectiveGain
     }
@@ -760,6 +750,13 @@ class AuxioPlaybackService : MediaSessionService() {
         }
         stopCrossfadeWatcher()
         cancelActiveCrossfade()
+        tailPlayer?.let { tail ->
+            runCatching {
+                tail.stop()
+                tail.release()
+            }
+            tailPlayer = null
+        }
         serviceScope.cancel()
         mainBoostEngine.release()
         mediaSession?.run {
