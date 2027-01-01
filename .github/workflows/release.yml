@@ -132,7 +132,7 @@ jobs:
               git log --no-merges --pretty='- %s' "$PREV_TAG..HEAD" 2>/dev/null | grep -v '\[skip release\]' | grep -v '^$' | head -12 || true
               echo
             fi
-            echo "Audix-update.apk is the build the app downloads for itself; Audix-$VERSION.apk is the universal build the website hands out."
+            echo "Two builds, one per processor: Audix-arm64-v8a.apk for current phones and Audix-armeabi-v7a.apk for older 32-bit ones. The app downloads the one its device needs. Audix-update.apk is the arm64 file under the name older installs already ask for."
             echo
             echo "Signed with the app's fixed release key, so it installs straight over any earlier Audix build. The app checks this release feed by itself and offers the install inside the app."
             if git log -1 --pretty=%B | grep -qi '\[full-apk\]'; then
@@ -197,8 +197,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
 
-      # Two files, the same split Tend uses: the universal APK is what the site hands out, the
-      # arm64 one is what the app downloads for itself.
+      # One APK per ABI: a universal build is the sum of both and nobody should have
+      # to download the other architecture's libraries. Audix-update.apk stays as the
+      # arm64 name older installs already ask for.
       - name: Collect the APKs
         if: steps.ver.outputs.skip != 'true'
         env:
@@ -206,21 +207,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          UNIVERSAL=$(find app/build/outputs/apk/release -name '*-universal-release.apk' | head -1)
           ARM64=$(find app/build/outputs/apk/release -name '*-arm64-v8a-release.apk' | head -1)
-          if [ -z "$UNIVERSAL" ]; then
-            UNIVERSAL=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
-          fi
-          if [ -z "$UNIVERSAL" ]; then
+          V7A=$(find app/build/outputs/apk/release -name '*-armeabi-v7a-release.apk' | head -1)
+          UNIVERSAL=$(find app/build/outputs/apk/release -name '*-universal-release.apk' | head -1)
+          if [ -z "$ARM64" ]; then ARM64="$UNIVERSAL"; fi
+          if [ -z "$V7A" ]; then V7A="$ARM64"; fi
+          if [ -z "$ARM64" ]; then
             echo "::error::No APK was produced"
             exit 1
           fi
-          cp "$UNIVERSAL" "out/Audix-$VERSION.apk"
-          if [ -n "$ARM64" ]; then
-            cp "$ARM64" "out/Audix-update.apk"
-          else
-            cp "$UNIVERSAL" "out/Audix-update.apk"
-          fi
+          cp "$ARM64" "out/Audix-arm64-v8a.apk"
+          cp "$V7A" "out/Audix-armeabi-v7a.apk"
+          cp "$ARM64" "out/Audix-update.apk"
           ls -l out
 
       - name: Verify the APKs are signed with the key the app already trusts
@@ -261,7 +259,8 @@ jobs:
           name: Audix ${{ steps.ver.outputs.version }}
           body_path: ${{ runner.temp }}/notes.md
           files: |
-            out/Audix-${{ steps.ver.outputs.version }}.apk
+            out/Audix-arm64-v8a.apk
+            out/Audix-armeabi-v7a.apk
             out/Audix-update.apk
           fail_on_unmatched_files: true
 

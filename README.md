@@ -84,8 +84,9 @@ Every release is built and signed by CI with the app's fixed release key, and re
 
 | Asset | What it is for |
 | --- | --- |
-| `Audix-<version>.apk` | Universal build, the file the website hands out |
-| `Audix-update.apk` | Smaller arm64 build the in-app updater downloads |
+| `Audix-arm64-v8a.apk` | 64-bit build for current phones, the one the site and the updater hand out |
+| `Audix-armeabi-v7a.apk` | 32-bit build for older phones |
+| `Audix-update.apk` | The arm64 build under the name older installs ask for |
 
 ## Install
 

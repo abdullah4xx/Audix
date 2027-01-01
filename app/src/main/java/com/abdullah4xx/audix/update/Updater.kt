@@ -204,28 +204,22 @@ object Updater {
             if (tag.isEmpty()) return Lookup.Failed(State.Failed.Kind.OTHER, "no tag")
             if (!isNewer(tag, installedVersion(c))) return Lookup.None
             val assets = o.optJSONArray("assets") ?: return Lookup.None
-            var updateUrl: String? = null
-            var fullUrl: String? = null
+            val candidates = ArrayList<Pair<String, String>>()
             for (i in 0 until assets.length()) {
                 val a = assets.getJSONObject(i)
                 val name = a.optString("name", "")
                 val url = a.optString("browser_download_url", "")
                 if (!name.endsWith(".apk", true)) continue
                 if (!url.startsWith("https://github.com/$REPO/releases/download/")) continue
-                if (isUpdateAsset(name)) {
-                    if (updateUrl == null) updateUrl = url
-                } else if (fullUrl == null) {
-                    fullUrl = url
-                }
+                candidates.add(name to url)
             }
-            val full = fullUrl ?: updateUrl ?: return Lookup.None
-            val notes = o.optString("body", "")
+            val picked = pickAsset(candidates) ?: return Lookup.None
             return Lookup.Found(
                 Release(
                     tag.removePrefix("v"),
-                    updateUrl = updateUrl ?: full,
-                    fullUrl = full,
-                    requiresFull = needsFullApk(notes),
+                    updateUrl = picked.second,
+                    fullUrl = picked.second,
+                    requiresFull = false,
                 ),
             )
         } finally {
@@ -259,18 +253,43 @@ object Updater {
             } finally {
                 frag.disconnect()
             }
-            val apk = Regex("/$REPO/releases/download/[^\"]+?\\.apk").find(assetsHtml)?.value ?: return Lookup.None
-            val url = "https://github.com" + apk
-            return Lookup.Found(Release(v, updateUrl = url, fullUrl = url, requiresFull = false))
+            val links = Regex("/$REPO/releases/download/[^\"]+?\\.apk").findAll(assetsHtml)
+                .map { it.value }
+                .distinct()
+                .map { path -> path.substringAfterLast('/') to ("https://github.com" + path) }
+                .toList()
+            val picked = pickAsset(links) ?: return Lookup.None
+            return Lookup.Found(Release(v, updateUrl = picked.second, fullUrl = picked.second, requiresFull = false))
         } finally {
             conn.disconnect()
         }
     }
 
-    /** The small update file shows in its name: -update or update-. */
-    private fun isUpdateAsset(name: String): Boolean {
+    /** The ABI a release file is built for, read from its name. */
+    private fun abiInName(name: String): String? {
         val n = name.lowercase()
-        return n.contains("-update") || n.contains("update-") || n.contains("update.apk")
+        return when {
+            n.contains("arm64-v8a") -> "arm64-v8a"
+            n.contains("armeabi-v7a") -> "armeabi-v7a"
+            n.contains("x86_64") -> "x86_64"
+            n.contains("x86") -> "x86"
+            else -> null
+        }
+    }
+
+    /**
+     * The release file built for this device. Releases publish one APK per ABI,
+     * so handing every device the same file would either bloat it or hand it a
+     * binary its CPU cannot run.
+     */
+    private fun pickAsset(candidates: List<Pair<String, String>>): Pair<String, String>? {
+        if (candidates.isEmpty()) return null
+        for (abi in Build.SUPPORTED_ABIS.map { it.lowercase() }) {
+            candidates.firstOrNull { (name, _) -> abiInName(name) == abi }?.let { return it }
+        }
+        // An unusual ABI list still gets the build nearly every phone can run.
+        candidates.firstOrNull { (name, _) -> abiInName(name) == "arm64-v8a" }?.let { return it }
+        return candidates.firstOrNull()
     }
 
     /** A marker in the release notes: a release with a data migration needs the full package. */
